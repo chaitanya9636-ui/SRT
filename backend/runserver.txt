@@ -1,0 +1,3 @@
+# uvicorn app.main:app --reload --port 8009
+# python -m http.server 8809
+# http://127.0.0.1:8809/login.html

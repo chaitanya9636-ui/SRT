@@ -1,0 +1,958 @@
+/* styles/myskills.css
+   PREMIUM MySkills UI with Trophy Leaderboard + Custom Dropdown - LIGHT THEME
+*/
+
+/* ---------------- ROOT COLORS ---------------- */
+:root {
+  --accent1: #2c5282;
+  --accent2: #6b46c1;
+  
+  --gold: #d69e2e;
+  --silver: #a0aec0;
+  --bronze: #b7791f;
+  
+  --bg: #f8fafc;
+  --card-bg: rgba(255, 255, 255, 0.95);
+  --glass: rgba(255, 255, 255, 0.15);
+  --muted: #718096;
+  --text-dark: #2d3748;
+  --text-light: #4a5568;
+  --border-light: rgba(44, 82, 130, 0.15);
+  --shadow-light: 0 8px 32px rgba(0, 0, 0, 0.08);
+  --shadow-hover: 0 16px 48px rgba(0, 0, 0, 0.12);
+}
+
+/* ---------------- GLOBAL RESET ---------------- */
+* { box-sizing: border-box; }
+
+body {
+  background: linear-gradient(180deg, #f1f5f9, #e2e8f0);
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+  color: var(--text-dark);
+}
+
+/* ---------------- CONTAINER ---------------- */
+.ms-wrapper {
+  padding: 26px;
+  max-width: 1200px;
+  margin: 18px auto;
+  border-radius: 14px;
+  background: var(--bg);
+}
+
+/* ---------------- HEADER ---------------- */
+.ms-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.ms-title {
+  font-size: 26px;
+  font-weight: 800;
+  margin: 0;
+  background: linear-gradient(135deg, var(--accent1), var(--accent2));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.ms-subtitle {
+  margin: 4px 0 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+/* ---------------- CONTROLS ROW ---------------- */
+.ms-controls {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+/* ---------------- PREMIUM DROPDOWN ---------------- */
+.ms-period-select {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid var(--border-light);
+  padding: 10px 14px;
+  border-radius: 12px;
+  color: var(--text-dark);
+  font-weight: 600;
+  cursor: pointer;
+  outline: none;
+  transition: .25s ease;
+  min-width: 130px;
+
+  /* custom dropdown arrow */
+  background-image: url("data:image/svg+xml;utf8,<svg fill='%232c5282' width='16' height='16' viewBox='0 0 24 24'><path d='M7 10l5 5 5-5z'/></svg>");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 14px;
+
+  padding-right: 40px;
+}
+
+.ms-period-select:hover {
+  border-color: var(--accent1);
+  background: white;
+  box-shadow: 0 4px 12px rgba(44, 82, 130, 0.1);
+}
+
+.ms-period-select option {
+  background: white;
+  color: var(--text-dark);
+  padding: 14px;
+  font-weight: 600;
+  border: none;
+}
+
+/* date picker */
+.ms-date-input {
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid var(--border-light);
+  padding: 10px 12px;
+  border-radius: 12px;
+  outline: none;
+  color: var(--text-dark);
+  font-weight: 600;
+  cursor: pointer;
+  transition: .25s ease;
+}
+
+.ms-date-input:hover {
+  border-color: var(--accent1);
+  background: white;
+}
+
+.ms-date-input::-webkit-calendar-picker-indicator {
+  filter: invert(0.3);
+  cursor: pointer;
+}
+
+/* analyze + refresh buttons */
+.ms-refresh {
+  padding: 9px 18px;
+  border-radius: 12px;
+  background: linear-gradient(90deg, var(--accent2), var(--accent1));
+  border: none;
+  color: white;
+  font-weight: 800;
+  cursor: pointer;
+  transition: .25s ease;
+}
+
+.ms-refresh:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 20px rgba(44, 82, 130, 0.25);
+}
+
+.ms-refresh.ms-light {
+  background: rgba(44, 82, 130, 0.1);
+  border: 1px solid rgba(44, 82, 130, 0.2);
+  color: var(--accent1);
+}
+
+.ms-refresh.ms-light:hover {
+  background: rgba(44, 82, 130, 0.15);
+}
+
+/* ---------------- TROPHY ROW ---------------- */
+.ms-trophies-row {
+  display: flex;
+  gap: 14px;
+  margin-top: 18px;
+  align-items: stretch;
+}
+
+/* base trophy card */
+.trophy {
+  flex: 1;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.7));
+  border-radius: 14px;
+  padding: 18px;
+  border: 1px solid rgba(44, 82, 130, 0.15);
+  box-shadow: var(--shadow-light);
+  transition: .35s cubic-bezier(.2, .9, .2, 1);
+  position: relative;
+  color: var(--text-dark);
+}
+
+.trophy:hover {
+  transform: translateY(-8px);
+  box-shadow: var(--shadow-hover);
+}
+
+/* gold / silver / bronze border */
+.trophy.gold { 
+  border: 1px solid var(--gold);
+  background: linear-gradient(180deg, rgba(214, 158, 46, 0.05), rgba(255, 255, 255, 0.7));
+}
+.trophy.silver { 
+  border: 1px solid var(--silver);
+  background: linear-gradient(180deg, rgba(160, 174, 192, 0.05), rgba(255, 255, 255, 0.7));
+}
+.trophy.bronze { 
+  border: 1px solid var(--bronze);
+  background: linear-gradient(180deg, rgba(183, 121, 31, 0.05), rgba(255, 255, 255, 0.7));
+}
+
+/* glow circle */
+.trophy::before {
+  content: "";
+  position: absolute;
+  right: -30px;
+  top: -30px;
+  width: 70px;
+  height: 70px;
+  border-radius: 50%;
+  filter: blur(22px);
+  opacity: 0.5;
+}
+.trophy.gold::before { background: rgba(214, 158, 46, 0.3); }
+.trophy.silver::before { background: rgba(160, 174, 192, 0.3); }
+.trophy.bronze::before { background: rgba(183, 121, 31, 0.3); }
+
+/* trophy text */
+.trophy-rank { 
+  color: var(--muted); 
+  font-size: 13px; 
+  font-weight: 700; 
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.trophy-skill { 
+  margin-top: 6px; 
+  font-size: 22px; 
+  font-weight: 900; 
+  color: var(--text-dark);
+  line-height: 1.2;
+}
+.trophy-meta { 
+  margin-top: 8px; 
+  display: flex; 
+  gap: 10px; 
+  align-items: center;
+}
+.trophy-count { 
+  font-weight: 700; 
+  color: var(--accent1);
+  font-size: 15px;
+}
+.trophy-badge { 
+  font-size: 12px; 
+  background: rgba(44, 82, 130, 0.1); 
+  padding: 6px 10px; 
+  border-radius: 8px; 
+  color: var(--accent1);
+  font-weight: 600;
+}
+
+/* ---------------- INSIGHTS ---------------- */
+.ms-insights-row {
+  display: flex;
+  gap: 12px;
+  margin-top: 18px;
+  flex-wrap: wrap;
+}
+
+.ms-insight {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.7));
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-light);
+  min-width: 150px;
+  flex: 1;
+}
+
+.ms-insight-title {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.insight-value {
+  margin-top: 6px;
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--accent1);
+}
+
+/* ---------------- TODAY SKILLS BOX ---------------- */
+.ms-today-box {
+  background: white;
+  border: 1px solid var(--border-light);
+  padding: 18px;
+  border-radius: 16px;
+  margin: 24px 0;
+  box-shadow: var(--shadow-light);
+}
+
+.ms-today-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-dark);
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ms-today-skill-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.ms-today-skill-item {
+  background: rgba(44, 82, 130, 0.1);
+  border: 1px solid rgba(44, 82, 130, 0.2);
+  padding: 6px 12px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--accent1);
+  transition: all 0.2s ease;
+}
+
+.ms-today-skill-item:hover {
+  background: rgba(44, 82, 130, 0.15);
+  transform: translateY(-2px);
+}
+
+/* ---------------- MAIN GRID ---------------- */
+.ms-main-grid {
+  display: grid;
+  grid-template-columns: 360px 1fr;
+  gap: 18px;
+  margin-top: 22px;
+}
+
+@media (max-width: 980px) {
+  .ms-main-grid { 
+    grid-template-columns: 1fr; 
+  }
+}
+
+/* left category block */
+.ms-left-col {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.7));
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border-light);
+  box-shadow: var(--shadow-light);
+}
+
+/* titles */
+.section-title {
+  color: var(--accent1);
+  font-weight: 900;
+  margin-bottom: 10px;
+  font-size: 16px;
+  padding-bottom: 8px;
+  border-bottom: 2px solid rgba(44, 82, 130, 0.2);
+}
+
+/* category items */
+.cat-block {
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px dashed rgba(44, 82, 130, 0.1);
+}
+
+.cat-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.cat-name {
+  font-weight: 800;
+  color: var(--text-dark);
+  font-size: 15px;
+}
+
+.cat-count {
+  color: var(--accent1);
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.cat-items {
+  margin-top: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cat-item {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px;
+  border-radius: 10px;
+  background: rgba(44, 82, 130, 0.05);
+  transition: all 0.2s ease;
+}
+
+.cat-item:hover {
+  background: rgba(44, 82, 130, 0.1);
+  transform: translateX(4px);
+}
+
+.cat-item-skill { 
+  font-weight: 700; 
+  color: var(--text-dark);
+  font-size: 14px;
+}
+.cat-item-count { 
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.cat-item-level { 
+  color: var(--accent1); 
+  font-size: 12px; 
+  font-weight: 600;
+  background: rgba(44, 82, 130, 0.1);
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+
+.cat-item-trend.rising { color: #0d9488; }
+.cat-item-trend.falling { color: #c53030; }
+.cat-item-trend.stable { color: var(--muted); }
+
+/* ---------------- RIGHT SKILLS GRID ---------------- */
+.ms-right-col {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.7));
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border-light);
+  box-shadow: var(--shadow-light);
+}
+
+.ms-grid-advanced {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 14px;
+}
+
+/* skill card */
+.ms-card-adv {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.85));
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border-light);
+  box-shadow: var(--shadow-light);
+  transition: .28s ease;
+  color: var(--text-dark);
+}
+.ms-card-adv:hover {
+  transform: translateY(-7px);
+  box-shadow: var(--shadow-hover);
+}
+
+/* header */
+.ms-card-adv-header {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  align-items: flex-start;
+}
+
+.ms-skill-adv {
+  font-weight: 900;
+  font-size: 17px;
+  color: var(--text-dark);
+  line-height: 1.3;
+}
+
+.ms-count-adv {
+  color: var(--accent1);
+  font-weight: 800;
+  margin-right: 10px;
+  font-size: 14px;
+}
+
+.ms-level-adv {
+  background: rgba(44, 82, 130, 0.1);
+  padding: 4px 8px;
+  font-size: 12px;
+  border-radius: 8px;
+  color: var(--accent1);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* progress bar */
+.ms-progress-adv {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-top: 8px;
+}
+
+.ms-progress-bar-adv {
+  flex: 1;
+  height: 12px;
+  background: rgba(44, 82, 130, 0.1);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.ms-progress-fill-adv {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent1), var(--accent2));
+  border-radius: inherit;
+  transition: width .6s cubic-bezier(.2, .9, .2, 1);
+}
+
+.ms-progress-percent {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent1);
+  min-width: 36px;
+  text-align: right;
+}
+
+/* trend badge */
+.ms-trend-badge {
+  padding: 6px 10px;
+  border-radius: 10px;
+  font-weight: 800;
+  font-size: 12px;
+  color: var(--text-dark);
+  background: rgba(44, 82, 130, 0.05);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-top: 8px;
+  display: inline-block;
+}
+
+.ms-trend-badge.rising {
+  background: linear-gradient(90deg, rgba(13, 148, 136, 0.15), rgba(13, 148, 136, 0.25));
+  color: #0d9488;
+}
+
+.ms-trend-badge.falling {
+  background: linear-gradient(90deg, rgba(197, 48, 48, 0.15), rgba(197, 48, 48, 0.25));
+  color: #c53030;
+}
+
+.ms-trend-badge.stable {
+  background: rgba(160, 174, 192, 0.1);
+  color: var(--muted);
+}
+
+/* skill details */
+.ms-skill-details {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(44, 82, 130, 0.1);
+  font-size: 13px;
+  color: var(--text-light);
+}
+
+.ms-skill-details-row {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+
+.ms-skill-details-label {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.ms-skill-details-value {
+  color: var(--text-dark);
+  font-weight: 700;
+}
+
+/* ---------------- FOOTER INSIGHTS ---------------- */
+.ms-footer-note {
+  margin-top: 20px;
+  color: var(--muted);
+  font-size: 14px;
+  background: rgba(255, 255, 255, 0.8);
+  padding: 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border-light);
+}
+
+.ms-footer-note h4 {
+  color: var(--text-dark);
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.ms-footer-note ul {
+  padding-left: 20px;
+  margin-top: 6px;
+  color: var(--text-light);
+}
+
+.ms-footer-note li {
+  margin-bottom: 4px;
+}
+
+/* ---------------- LOADING + ERROR ---------------- */
+.ms-loading, .ms-error {
+  padding: 20px;
+  background: rgba(255, 255, 255, 0.9);
+  border-radius: 12px;
+  text-align: center;
+  font-size: 15px;
+  color: var(--text-dark);
+  border: 1px solid var(--border-light);
+}
+
+.ms-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.ms-loading-spinner {
+  width: 40px;
+  height: 40px;
+  border: 3px solid rgba(44, 82, 130, 0.1);
+  border-top: 3px solid var(--accent1);
+  border-radius: 50%;
+  animation: ms-spin 1s linear infinite;
+}
+
+@keyframes ms-spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.ms-error {
+  background: rgba(197, 48, 48, 0.1);
+  border-color: rgba(197, 48, 48, 0.2);
+  color: #c53030;
+}
+
+/* ---------------- FLOATING REFRESH ---------------- */
+.ms-refresh-fixed {
+  position: fixed;
+  bottom: 18px;
+  right: 18px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: linear-gradient(90deg, var(--accent2), var(--accent1));
+  color: white;
+  font-weight: 900;
+  cursor: pointer;
+  border: none;
+  box-shadow: 0 10px 25px rgba(44, 82, 130, 0.3);
+  z-index: 100;
+  transition: all 0.3s ease;
+}
+
+.ms-refresh-fixed:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 15px 30px rgba(44, 82, 130, 0.4);
+}
+
+/* ---------------- ACHIEVEMENT BADGES ---------------- */
+.ms-achievements {
+  margin-top: 24px;
+  padding: 16px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.7));
+  border-radius: 12px;
+  border: 1px solid var(--border-light);
+}
+
+.ms-achievements-title {
+  color: var(--text-dark);
+  font-weight: 700;
+  font-size: 16px;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ms-achievement-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.ms-achievement-badge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: rgba(255, 255, 255, 0.9);
+  border-radius: 10px;
+  border: 1px solid rgba(214, 158, 46, 0.3);
+  color: var(--text-dark);
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.ms-achievement-badge.gold {
+  background: linear-gradient(135deg, rgba(214, 158, 46, 0.1), rgba(255, 255, 255, 0.9));
+  border-color: rgba(214, 158, 46, 0.3);
+}
+
+.ms-achievement-badge.silver {
+  background: linear-gradient(135deg, rgba(160, 174, 192, 0.1), rgba(255, 255, 255, 0.9));
+  border-color: rgba(160, 174, 192, 0.3);
+}
+
+.ms-achievement-badge.bronze {
+  background: linear-gradient(135deg, rgba(183, 121, 31, 0.1), rgba(255, 255, 255, 0.9));
+  border-color: rgba(183, 121, 31, 0.3);
+}
+
+/* ---------------- SKILL COMPARISON ---------------- */
+.ms-comparison {
+  margin-top: 24px;
+  padding: 16px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.7));
+  border-radius: 12px;
+  border: 1px solid var(--border-light);
+}
+
+.ms-comparison-title {
+  color: var(--text-dark);
+  font-weight: 700;
+  font-size: 16px;
+  margin-bottom: 12px;
+}
+
+.ms-comparison-chart {
+  height: 200px;
+  background: rgba(255, 255, 255, 0.9);
+  border-radius: 8px;
+  border: 1px solid var(--border-light);
+  display: flex;
+  align-items: flex-end;
+  padding: 10px;
+  gap: 10px;
+}
+
+.ms-chart-bar {
+  flex: 1;
+  background: linear-gradient(to top, var(--accent1), var(--accent2));
+  border-radius: 4px 4px 0 0;
+  position: relative;
+  min-height: 20px;
+}
+
+.ms-chart-label {
+  position: absolute;
+  bottom: -25px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-light);
+  font-weight: 600;
+}
+
+.ms-chart-value {
+  position: absolute;
+  top: -25px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 12px;
+  color: var(--accent1);
+  font-weight: 700;
+}
+
+/* ---------------- RESPONSIVE ---------------- */
+@media (max-width: 768px) {
+  .ms-wrapper {
+    padding: 16px;
+  }
+  
+  .ms-header-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  
+  .ms-trophies-row {
+    flex-direction: column;
+  }
+  
+  .ms-insights-row {
+    flex-direction: column;
+  }
+  
+  .ms-controls {
+    flex-wrap: wrap;
+  }
+  
+  .ms-refresh-fixed {
+    right: 12px;
+    bottom: 12px;
+    padding: 10px 14px;
+    font-size: 14px;
+  }
+  
+  .ms-grid-advanced {
+    grid-template-columns: 1fr;
+  }
+  
+  .ms-achievement-list {
+    justify-content: center;
+  }
+}
+
+@media (max-width: 480px) {
+  .ms-title {
+    font-size: 22px;
+  }
+  
+  .ms-subtitle {
+    font-size: 12px;
+  }
+  
+  .trophy-skill {
+    font-size: 18px;
+  }
+  
+  .ms-skill-adv {
+    font-size: 15px;
+  }
+  
+  .ms-refresh-fixed {
+    right: 8px;
+    bottom: 8px;
+    padding: 8px 12px;
+    font-size: 13px;
+  }
+}
+
+/* ---------------- ANIMATIONS ---------------- */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(44, 82, 130, 0.4);
+  }
+  70% {
+    box-shadow: 0 0 0 10px rgba(44, 82, 130, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(44, 82, 130, 0);
+  }
+}
+
+.ms-pulse {
+  animation: pulse 2s infinite;
+}
+
+/* ---------------- SCROLLBAR STYLING ---------------- */
+.ms-left-col::-webkit-scrollbar,
+.ms-right-col::-webkit-scrollbar {
+  width: 6px;
+}
+
+.ms-left-col::-webkit-scrollbar-track,
+.ms-right-col::-webkit-scrollbar-track {
+  background: rgba(44, 82, 130, 0.05);
+  border-radius: 10px;
+}
+
+.ms-left-col::-webkit-scrollbar-thumb,
+.ms-right-col::-webkit-scrollbar-thumb {
+  background: rgba(44, 82, 130, 0.2);
+  border-radius: 10px;
+}
+
+.ms-left-col::-webkit-scrollbar-thumb:hover,
+.ms-right-col::-webkit-scrollbar-thumb:hover {
+  background: rgba(44, 82, 130, 0.3);
+}
+
+/* ---------------- PRINT STYLES ---------------- */
+@media print {
+  .ms-wrapper {
+    background: white;
+    color: black;
+    box-shadow: none;
+  }
+  
+  .ms-refresh-fixed,
+  .ms-refresh {
+    display: none;
+  }
+  
+  .trophy:hover {
+    transform: none;
+  }
+  
+  .ms-card-adv:hover {
+    transform: none;
+  }
+}
+/* ============================================================================
+   MY SKILLS — COMPREHENSIVE RESPONSIVE
+============================================================================ */
+@media (max-width: 1024px) {
+  .ms-main-grid { grid-template-columns: 1fr; }
+  .ms-container { padding: 16px; }
+}
+
+@media (max-width: 768px) {
+  .ms-container { padding: 12px 10px; }
+
+  .ms-header { padding: 16px 14px; }
+  .ms-header h1 { font-size: 22px; }
+
+  .ms-filter-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 14px;
+  }
+  .ms-period-select, .ms-date-input { width: 100%; }
+  .ms-refresh { width: 100%; justify-content: center; }
+
+  .ms-stats-row { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .ms-stat-card { padding: 14px 12px; }
+
+  .ms-skill-list { gap: 10px; }
+  .ms-skill-card { padding: 14px 12px; }
+
+  .ms-chart-area { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+  /* My Skills table */
+  .ms-table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .ms-table th, .ms-table td { min-width: 100px; font-size: 13px; padding: 10px 8px; }
+}
+
+@media (max-width: 480px) {
+  .ms-stats-row { grid-template-columns: 1fr; }
+  .ms-header h1 { font-size: 18px; }
+  .ms-stat-card { padding: 12px 10px; }
+}

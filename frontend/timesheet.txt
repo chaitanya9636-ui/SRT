@@ -1,0 +1,2981 @@
+// import React, { useState, useEffect } from "react";
+// import "../styles/timesheet.css";
+// import { FaCalendarAlt, FaClock, FaPlus, FaTimes, FaFilter, FaRedo, FaChevronLeft, FaChevronRight } from "react-icons/fa";
+
+// const API_BASE = "https://stack-regular-appreciate-templates.trycloudflare.com/api";
+
+// export default function Timesheet() {
+//   const empID = localStorage.getItem("empID");
+
+//   // Convert JS Date → YYYY-MM-DD
+//   const formatYMD = (dateObj) => {
+//     const d = new Date(dateObj);
+//     const yyyy = d.getFullYear();
+//     const mm = String(d.getMonth() + 1).padStart(2, "0");
+//     const dd = String(d.getDate()).padStart(2, "0");
+//     return `${yyyy}-${mm}-${dd}`;
+//   };
+
+//   // Convert Mongo date → DD/MM/YYYY
+//   const mongoToDDMM = (mongoDate) => {
+//     const d = new Date(mongoDate);
+//     const dd = String(d.getDate()).padStart(2, "0");
+//     const mm = String(d.getMonth() + 1).padStart(2, "0");
+//     const yy = d.getFullYear();
+//     return `${dd}/${mm}/${yy}`;
+//   };
+
+//   const today = formatYMD(new Date());
+
+//   const [date, setDate] = useState(today);
+//   const [tasks, setTasks] = useState([{ project: "", client: "", task: "", hours: "" }]);
+//   const [totalHours, setTotalHours] = useState(0);
+//   const [history, setHistory] = useState([]);
+//   const [showForm, setShowForm] = useState(false);
+
+//   // Pagination
+//   const [currentPage, setCurrentPage] = useState(1);
+//   const itemsPerPage = 10;
+
+//   // ---------------- FILTER STATES ----------------
+//   const [filterProject, setFilterProject] = useState("");
+//   const [filterPeriod, setFilterPeriod] = useState("daily");
+//   const [filterValue, setFilterValue] = useState(today);
+
+//   const getDefaultValue = (period) => {
+//     const now = new Date();
+
+//     if (period === "daily") return today;
+
+//     if (period === "weekly") {
+//       const year = now.getFullYear();
+//       const week = String(
+//         Math.ceil(
+//           ((now - new Date(now.getFullYear(), 0, 1)) / 86400000 +
+//             now.getDay() +
+//             1) /
+//             7
+//         )
+//       ).padStart(2, "0");
+//       return `${year}-W${week}`;
+//     }
+
+//     if (period === "monthly") {
+//       const year = now.getFullYear();
+//       const month = String(now.getMonth() + 1).padStart(2, "0");
+//       return `${year}-${month}`;
+//     }
+//   };
+
+//   const getCalendarType = (p) =>
+//     p === "daily" ? "date" : p === "weekly" ? "week" : "month";
+
+//   // ---------------- WEEK RANGE ----------------
+//   const getWeekRange = (iso) => {
+//     const [yStr, wStr] = iso.split("-W");
+//     const year = parseInt(yStr);
+//     const week = parseInt(wStr);
+
+//     const simple = new Date(year, 0, 4);
+//     const dayOfWeek = simple.getDay() || 7;
+//     const monday = new Date(simple);
+//     monday.setDate(simple.getDate() - (dayOfWeek - 1));
+
+//     const start = new Date(monday);
+//     start.setDate(start.getDate() + (week - 1) * 7);
+
+//     const end = new Date(start);
+//     end.setDate(start.getDate() + 6);
+
+//     return { from: formatYMD(start), to: formatYMD(end) };
+//   };
+
+//   // ---------------- HOURS AUTO CALC ----------------
+//   useEffect(() => {
+//     setTotalHours(tasks.reduce((sum, t) => sum + (parseFloat(t.hours) || 0), 0));
+//   }, [tasks]);
+
+//   // ---------------- TASK FUNCTIONS ----------------
+//   const addTask = () =>
+//     setTasks([...tasks, { project: "", client: "", task: "", hours: "" }]);
+
+//   const removeTask = (i) => {
+//     if (tasks.length === 1) return;
+//     setTasks(tasks.filter((_, idx) => idx !== i));
+//   };
+
+//   const updateTask = (i, field, value) => {
+//     const u = [...tasks];
+//     u[i][field] = value;
+//     setTasks(u);
+//   };
+
+//   // ---------------- SUBMIT ----------------
+//   const submitTimesheet = async () => {
+//     // Validation
+//     for (const t of tasks) {
+//       if (!t.project.trim()) return alert("Please enter project name");
+//       if (!t.client.trim()) return alert("Please enter client name");
+//       if (!t.task.trim()) return alert("Please enter task description");
+//       if (!t.hours.trim()) return alert("Please enter hours");
+//       if (parseFloat(t.hours) <= 0) return alert("Hours must be greater than 0");
+//     }
+
+//     const fd = new FormData();
+//     fd.append("empID", empID);
+//     fd.append("date", date);
+//     fd.append("tasks", JSON.stringify(tasks));
+//     fd.append("totalHours", totalHours);
+
+//     try {
+//       const res = await fetch(`${API_BASE}/timesheet/submit`, {
+//         method: "POST",
+//         body: fd,
+//       });
+
+//       const data = await res.json();
+
+//       if (!res.ok) return alert(data.detail || data.message || "Submission failed");
+
+//       alert("✅ Timesheet submitted successfully!");
+//       setShowForm(false);
+//       setTasks([{ project: "", client: "", task: "", hours: "" }]);
+//       loadHistory();
+//     } catch (err) {
+//       alert("❌ Server error. Please try again.");
+//     }
+//   };
+
+//   // ---------------- LOAD HISTORY ----------------
+//   const loadHistory = async (clearFilters = false) => {
+//     const params = new URLSearchParams();
+//     params.append("empID", empID);
+
+//     if (!clearFilters) {
+//       if (filterProject.trim()) params.append("project", filterProject.trim());
+
+//       if (filterPeriod === "daily") params.append("date", filterValue);
+
+//       if (filterPeriod === "weekly") {
+//         const r = getWeekRange(filterValue);
+//         params.append("fromDate", r.from);
+//         params.append("toDate", r.to);
+//       }
+
+//       if (filterPeriod === "monthly") params.append("month", filterValue);
+//     }
+
+//     try {
+//       const res = await fetch(`${API_BASE}/timesheet/history?${params}`);
+//       const data = await res.json();
+
+//       if (res.ok) {
+//         setHistory(data.records || []);
+//         setCurrentPage(1);
+//       }
+//     } catch (err) {
+//       console.error("Error loading history:", err);
+//     }
+//   };
+
+//   useEffect(() => {
+//     loadHistory();
+//   }, []);
+
+//   const blockSunday = (val) => {
+//     const d = new Date(val);
+//     if (d.getDay() === 0) {
+//       alert("Sunday cannot be selected.");
+//       return false;
+//     }
+//     setDate(val);
+//     return true;
+//   };
+
+//   // ---------------- PAGINATION LOGIC ----------------
+//   const lastIndex = currentPage * itemsPerPage;
+//   const firstIndex = lastIndex - itemsPerPage;
+//   const currentItems = history.slice(firstIndex, lastIndex);
+
+//   const totalPages = Math.ceil(history.length / itemsPerPage);
+
+//   const goToPage = (p) => setCurrentPage(p);
+//   const goToPrevPage = () => setCurrentPage(prev => Math.max(prev - 1, 1));
+//   const goToNextPage = () => setCurrentPage(prev => Math.min(prev + 1, totalPages));
+
+//   // ---------------- UI ----------------
+//   return (
+//     <div className="ts-diamond-container">
+//       {/* ADD BUTTON ONLY - NO HEADER CONTENT */}
+//       {!showForm && (
+//         <button 
+//           className="ts-add-main-btn"
+//           onClick={() => setShowForm(true)}
+//         >
+//           <FaPlus />
+//           <span>Add Timesheet</span>
+//         </button>
+//       )}
+
+//       {/* FORM CARD */}
+//       {showForm && (
+//         <div className="ts-diamond-card">
+//           <div className="ts-card-header">
+//             <h3>New Timesheet Entry</h3>
+//             <button 
+//               className="ts-close-btn"
+//               onClick={() => setShowForm(false)}
+//             >
+//               <FaTimes />
+//             </button>
+//           </div>
+
+//           <div className="ts-form-body">
+//             <div className="ts-form-row">
+//               <label className="ts-form-label">
+//                 <FaCalendarAlt />
+//                 Select Date
+//               </label>
+//               <input
+//                 type="date"
+//                 max={today}
+//                 value={date}
+//                 onChange={(e) => blockSunday(e.target.value)}
+//                 className="ts-date-input"
+//               />
+//             </div>
+
+//             <h4 className="ts-section-title">
+//               <span className="ts-section-icon">📋</span>
+//               Tasks
+//             </h4>
+
+//             {tasks.map((t, i) => (
+//               <div className="ts-task-row" key={i}>
+//                 <input
+//                   type="text"
+//                   placeholder="Project"
+//                   value={t.project}
+//                   onChange={(e) => updateTask(i, "project", e.target.value)}
+//                   className="ts-task-input"
+//                 />
+//                 <input
+//                   type="text"
+//                   placeholder="Client"
+//                   value={t.client}
+//                   onChange={(e) => updateTask(i, "client", e.target.value)}
+//                   className="ts-task-input"
+//                 />
+//                 <input
+//                   type="text"
+//                   placeholder="Task Description"
+//                   value={t.task}
+//                   onChange={(e) => updateTask(i, "task", e.target.value)}
+//                   className="ts-task-input"
+//                 />
+//                 <input
+//                   type="number"
+//                   placeholder="Hours"
+//                   value={t.hours}
+//                   onChange={(e) => updateTask(i, "hours", e.target.value)}
+//                   className="ts-task-input hours"
+//                   min="0.5"
+//                   step="0.5"
+//                 />
+
+//                 {tasks.length > 1 && (
+//                   <button 
+//                     className="ts-task-remove"
+//                     onClick={() => removeTask(i)}
+//                   >
+//                     <FaTimes />
+//                   </button>
+//                 )}
+//               </div>
+//             ))}
+
+//             <button 
+//               className="ts-add-task-btn"
+//               onClick={addTask}
+//             >
+//               <FaPlus />
+//               <span>Add Another Task</span>
+//             </button>
+
+//             <div className="ts-total-hours">
+//               <span>Total Hours:</span>
+//               <span className="ts-hours-value">{totalHours.toFixed(1)}</span>
+//             </div>
+
+//             <div className="ts-form-actions">
+//               <button 
+//                 className="ts-submit-btn"
+//                 onClick={submitTimesheet}
+//               >
+//                 Submit Timesheet
+//               </button>
+//               <button 
+//                 className="ts-cancel-btn"
+//                 onClick={() => setShowForm(false)}
+//               >
+//                 Cancel
+//               </button>
+//             </div>
+//           </div>
+//         </div>
+//       )}
+
+//       {/* FILTER CARD */}
+//       <div className="ts-diamond-card filter-card">
+//         <div className="ts-card-header">
+//           <h3>
+//             <FaFilter />
+//             Filter Timesheets
+//           </h3>
+//         </div>
+
+//         <div className="ts-filter-grid">
+//           <div className="ts-filter-group">
+//             <label className="ts-filter-label">Project Name</label>
+//             <input
+//               type="text"
+//               value={filterProject}
+//               onChange={(e) => setFilterProject(e.target.value)}
+//               placeholder="e.g. Source Buddy"
+//               className="ts-filter-input"
+//             />
+//           </div>
+
+//           <div className="ts-filter-group">
+//             <label className="ts-filter-label">Period Type</label>
+//             <select
+//               value={filterPeriod}
+//               onChange={(e) => {
+//                 const p = e.target.value;
+//                 setFilterPeriod(p);
+//                 setFilterValue(getDefaultValue(p));
+//               }}
+//               className="ts-filter-select"
+//             >
+//               <option value="daily">Daily</option>
+//               <option value="weekly">Weekly</option>
+//               <option value="monthly">Monthly</option>
+//             </select>
+//           </div>
+
+//           <div className="ts-filter-group">
+//             <label className="ts-filter-label">
+//               {filterPeriod === "daily"
+//                 ? "Select Date"
+//                 : filterPeriod === "weekly"
+//                 ? "Select Week"
+//                 : "Select Month"}
+//             </label>
+//             <input
+//               type={getCalendarType(filterPeriod)}
+//               value={filterValue}
+//               onChange={(e) => setFilterValue(e.target.value)}
+//               className="ts-filter-input"
+//             />
+//           </div>
+
+//           <div className="ts-filter-actions">
+//             <button 
+//               className="ts-filter-apply"
+//               onClick={() => loadHistory(false)}
+//             >
+//               Apply Filters
+//             </button>
+//             <button 
+//               className="ts-filter-reset"
+//               onClick={() => {
+//                 setFilterProject("");
+//                 setFilterPeriod("daily");
+//                 setFilterValue(today);
+//                 loadHistory(true);
+//               }}
+//             >
+//               <FaRedo />
+//               Reset
+//             </button>
+//           </div>
+//         </div>
+//       </div>
+
+//       {/* HISTORY SECTION */}
+//       <div className="ts-diamond-card">
+//         <div className="ts-card-header">
+//           <h3>Timesheet History</h3>
+//           <div className="ts-history-stats">
+//             Showing {history.length} record{history.length !== 1 ? 's' : ''}
+//           </div>
+//         </div>
+
+//         <div className="ts-history-table-container">
+//           {currentItems.length === 0 ? (
+//             <div className="ts-empty-state">
+//               <div className="ts-empty-icon">📊</div>
+//               <h4>No timesheet data found</h4>
+//               <p>Submit your first timesheet or adjust your filters</p>
+//             </div>
+//           ) : (
+//             <table className="ts-history-table">
+//               <thead>
+//                 <tr>
+//                   <th>Date</th>
+//                   <th>Project</th>
+//                   <th>Client</th>
+//                   <th>Task</th>
+//                   <th>Hours</th>
+//                 </tr>
+//               </thead>
+//               <tbody>
+//                 {currentItems.map((h, idx) =>
+//                   h.tasks.map((t, i) => (
+//                     <tr key={`${idx}-${i}`} className="ts-history-row">
+//                       <td className="ts-date-cell">
+//                         <FaCalendarAlt />
+//                         {mongoToDDMM(h.SelectedDate)}
+//                       </td>
+//                       <td className="ts-project-cell">
+//                         <span className="ts-project-badge">{t.project}</span>
+//                       </td>
+//                       <td>{t.client}</td>
+//                       <td className="ts-task-cell">{t.task}</td>
+//                       <td className="ts-hours-cell">
+//                         <span className="ts-hours-badge">{t.hours}h</span>
+//                       </td>
+//                     </tr>
+//                   ))
+//                 )}
+//               </tbody>
+//             </table>
+//           )}
+//         </div>
+
+//         {/* PAGINATION */}
+//         {totalPages > 1 && (
+//           <div className="ts-pagination">
+//             <button 
+//               className="ts-pagination-btn prev"
+//               onClick={goToPrevPage}
+//               disabled={currentPage === 1}
+//             >
+//               <FaChevronLeft />
+//               Previous
+//             </button>
+            
+//             <div className="ts-page-numbers">
+//               {Array.from({ length: totalPages }, (_, i) => (
+//                 <button
+//                   key={i}
+//                   className={`ts-page-btn ${currentPage === i + 1 ? 'active' : ''}`}
+//                   onClick={() => goToPage(i + 1)}
+//                 >
+//                   {i + 1}
+//                 </button>
+//               ))}
+//             </div>
+            
+//             <button 
+//               className="ts-pagination-btn next"
+//               onClick={goToNextPage}
+//               disabled={currentPage === totalPages}
+//             >
+//               Next
+//               <FaChevronRight />
+//             </button>
+//           </div>
+//         )}
+//       </div>
+//     </div>
+//   );
+// }
+
+
+// import React, { useState, useEffect } from "react";
+// import "../styles/timesheet.css";
+// import {
+//   FaCalendarAlt,
+//   FaPlus,
+//   FaTimes,
+//   FaFilter,
+//   FaRedo,
+//   FaChevronLeft,
+//   FaChevronRight,
+//   FaTasks,
+//   FaUserPlus,
+//   FaCheckCircle,
+// } from "react-icons/fa";
+
+// const API_BASE = "https://stack-regular-appreciate-templates.trycloudflare.com/api";
+
+// export default function Timesheet() {
+//   const empID = localStorage.getItem("empID") || "";
+//   const email = localStorage.getItem("email") || "";
+//   const roleID = Number(localStorage.getItem("role") || "3"); // 1=SBU,2=Manager,3=Employee
+
+//   // ---------------- date helpers ----------------
+//   const formatYMD = (dateObj) => {
+//     const d = new Date(dateObj);
+//     const yyyy = d.getFullYear();
+//     const mm = String(d.getMonth() + 1).padStart(2, "0");
+//     const dd = String(d.getDate()).padStart(2, "0");
+//     return `${yyyy}-${mm}-${dd}`;
+//   };
+
+//   const mongoToDDMM = (mongoDate) => {
+//     try {
+//       const d = new Date(mongoDate);
+//       const dd = String(d.getDate()).padStart(2, "0");
+//       const mm = String(d.getMonth() + 1).padStart(2, "0");
+//       const yy = d.getFullYear();
+//       return `${dd}/${mm}/${yy}`;
+//     } catch {
+//       return mongoDate;
+//     }
+//   };
+
+//   const today = formatYMD(new Date());
+
+//   // ---------------- states ----------------
+//   const [date, setDate] = useState(today);
+//   const [tasks, setTasks] = useState([{ project: "", client: "", task: "", hours: "" }]);
+//   const [totalHours, setTotalHours] = useState(0);
+//   const [history, setHistory] = useState([]);
+//   const [showForm, setShowForm] = useState(false);
+
+//   // pagination
+//   const [currentPage, setCurrentPage] = useState(1);
+//   const itemsPerPage = 10;
+
+//   // filters
+//   const [filterProject, setFilterProject] = useState("");
+//   const [filterPeriod, setFilterPeriod] = useState("daily");
+//   const [filterValue, setFilterValue] = useState(today);
+
+//   // Assign Task hierarchy
+//   const [showAssignModal, setShowAssignModal] = useState(false);
+//   const [managerList, setManagerList] = useState([]);
+//   const [subManagerList, setSubManagerList] = useState([]);
+//   const [employeeList, setEmployeeList] = useState([]);
+
+//   const [selectedManager, setSelectedManager] = useState("");
+//   const [selectedSubManager, setSelectedSubManager] = useState("");
+//   const [selectedEmployee, setSelectedEmployee] = useState("");
+
+//   // assign inputs
+//   const [assignProject, setAssignProject] = useState("");
+//   const [assignClient, setAssignClient] = useState("");
+//   const [assignTaskText, setAssignTaskText] = useState("");
+//   const [assignHours, setAssignHours] = useState("");
+//   const [assignDueDate, setAssignDueDate] = useState("");
+
+//   // my tasks
+//   const [showMyTasksModal, setShowMyTasksModal] = useState(false);
+//   const [assignedTasks, setAssignedTasks] = useState([]);
+
+//   // loading flags
+//   const [tsLoading, setTsLoading] = useState(false);
+//   const [loadManagersLoading, setLoadManagersLoading] = useState(false);
+
+//   // ---------------- effects ----------------
+//   useEffect(() => {
+//     setTotalHours(tasks.reduce((s, t) => s + (parseFloat(t.hours) || 0), 0));
+//   }, [tasks]);
+
+//   // initial load
+//   useEffect(() => {
+//     loadHistory();
+//     loadAssignedTasks();
+//   }, []);
+
+//   // ---------------- utility functions ----------------
+//   const parseEmpId = (m) => {
+//     return m.EmpID || m.EmployeeID || m.empID || m.EmpId || m.Employee_Id || "";
+//   };
+
+//   const getDefaultValue = (period) => {
+//     const now = new Date();
+//     if (period === "daily") return today;
+//     if (period === "weekly") {
+//       const year = now.getFullYear();
+//       const firstJan = new Date(year, 0, 1);
+//       const days = Math.floor((now - firstJan) / 86400000);
+//       const week = String(Math.ceil((days + firstJan.getDay() + 1) / 7)).padStart(2, "0");
+//       return `${year}-W${week}`;
+//     }
+//     if (period === "monthly") {
+//       const year = now.getFullYear();
+//       const month = String(now.getMonth() + 1).padStart(2, "0");
+//       return `${year}-${month}`;
+//     }
+//     return today;
+//   };
+
+//   const getCalendarType = (p) => (p === "daily" ? "date" : p === "weekly" ? "week" : "month");
+
+//   const getWeekRange = (iso) => {
+//     try {
+//       const [yStr, wStr] = iso.split("-W");
+//       const year = parseInt(yStr);
+//       const week = parseInt(wStr);
+
+//       const simple = new Date(year, 0, 4);
+//       const dayOfWeek = simple.getDay() || 7;
+//       const monday = new Date(simple);
+//       monday.setDate(simple.getDate() - (dayOfWeek - 1));
+
+//       const start = new Date(monday);
+//       start.setDate(start.getDate() + (week - 1) * 7);
+
+//       const end = new Date(start);
+//       end.setDate(start.getDate() + 6);
+
+//       const fmt = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+//       return { from: fmt(start), to: fmt(end) };
+//     } catch {
+//       return null;
+//     }
+//   };
+
+//   // ---------------- task operations ----------------
+//   const addTask = () => setTasks([...tasks, { project: "", client: "", task: "", hours: "" }]);
+
+//   const removeTask = (i) => {
+//     if (tasks.length === 1) return;
+//     setTasks(tasks.filter((_, idx) => idx !== i));
+//   };
+
+//   const updateTask = (i, field, value) => {
+//     const u = [...tasks];
+//     u[i][field] = value;
+//     setTasks(u);
+//   };
+
+//   // block selecting sunday helper
+//   const blockSunday = (val) => {
+//     const d = new Date(val);
+//     if (d.getDay && d.getDay() === 0) {
+//       alert("Sunday cannot be selected.");
+//       return;
+//     }
+//     setDate(val);
+//   };
+
+//   // ---------------- load history ----------------
+//   const loadHistory = async (clearFilters = false) => {
+//     try {
+//       setTsLoading(true);
+//       const params = new URLSearchParams();
+//       params.append("empID", empID);
+
+//       if (!clearFilters) {
+//         if (filterProject.trim()) params.append("project", filterProject.trim());
+//         if (filterPeriod === "daily") params.append("date", filterValue);
+//         if (filterPeriod === "weekly") {
+//           const r = getWeekRange(filterValue);
+//           if (r) {
+//             params.append("fromDate", r.from);
+//             params.append("toDate", r.to);
+//           }
+//         }
+//         if (filterPeriod === "monthly") params.append("month", filterValue);
+//       }
+
+//       const r = await fetch(`${API_BASE}/timesheet/history?${params.toString()}`);
+//       const d = await r.json();
+//       if (r.ok) {
+//         setHistory(d.records || []);
+//         setCurrentPage(1);
+//       } else {
+//         setHistory([]);
+//       }
+//     } catch (err) {
+//       console.error("History load error:", err);
+//       setHistory([]);
+//     } finally {
+//       setTsLoading(false);
+//     }
+//   };
+
+//   // ---------------- submit timesheet ----------------
+//   const submitTimesheet = async () => {
+//     // basic validation
+//     for (const t of tasks) {
+//       if (!t.project.trim()) return alert("Please enter project name");
+//       if (!t.client.trim()) return alert("Please enter client name");
+//       if (!t.task.trim()) return alert("Please enter task description");
+//       if (t.hours === "" || isNaN(Number(t.hours))) return alert("Please enter hours");
+//       if (Number(t.hours) <= 0) return alert("Hours must be greater than 0");
+//     }
+
+//     const fd = new FormData();
+//     fd.append("empID", empID);
+//     fd.append("date", date);
+//     fd.append("tasks", JSON.stringify(tasks));
+//     fd.append("totalHours", totalHours);
+
+//     try {
+//       const res = await fetch(`${API_BASE}/timesheet/submit`, { method: "POST", body: fd });
+//       const d = await res.json();
+//       if (!res.ok) {
+//         return alert(d.message || d.detail || "Submission failed");
+//       }
+
+//       alert("✅ Timesheet submitted successfully!");
+//       setShowForm(false);
+//       setTasks([{ project: "", client: "", task: "", hours: "" }]);
+//       loadHistory();
+//       loadAssignedTasks();
+//     } catch (err) {
+//       console.error("Submit error:", err);
+//       alert("❌ Server error. Try again.");
+//     }
+//   };
+
+//   // ---------------- assigned tasks (employee) ----------------
+//   const loadAssignedTasks = async () => {
+//     try {
+//       const r = await fetch(`${API_BASE}/timesheet/my_tasks?empID=${empID}`);
+//       const d = await r.json();
+//       if (r.ok) setAssignedTasks(d.tasks || []);
+//       else setAssignedTasks([]);
+//     } catch (err) {
+//       console.error("Assigned tasks error:", err);
+//       setAssignedTasks([]);
+//     }
+//   };
+
+//   const autoFillTask = (task) => {
+//     setShowMyTasksModal(false);
+//     setShowForm(true);
+//     setTasks([{ project: task.project, client: task.client, task: task.task, hours: "" }]);
+//   };
+
+//   // ---------------- Assign Task: load hierarchy ----------------
+//   const loadHierarchyForAssign = async () => {
+//     // reset lists
+//     setManagerList([]);
+//     setSubManagerList([]);
+//     setEmployeeList([]);
+//     setSelectedManager("");
+//     setSelectedSubManager("");
+//     setSelectedEmployee("");
+
+//     try {
+//       setLoadManagersLoading(true);
+//       // Manager role: fetch manager_team
+//       if (roleID === 2) {
+//         const r = await fetch(`${API_BASE}/dashboard/manager_team?email=${email}`);
+//         const d = await r.json();
+//         const team = (d.team || []).map((m) => ({
+//           Name: m.Name,
+//           empID: parseEmpId(m) || m.EmailID || m.Email || "",
+//         }));
+//         setEmployeeList(team);
+//       }
+
+//       // SBU role: fetch managers
+//       if (roleID === 1) {
+//         const r = await fetch(`${API_BASE}/dashboard/team_members?email=${email}`);
+//         const d = await r.json();
+//         const managers = (d.team || []).map((m) => ({
+//           Name: m.Name,
+//           EmailID: m.EmailID,
+//           Role: m.Role || m.Designation || "",
+//         }));
+//         setManagerList(managers);
+//       }
+//     } catch (err) {
+//       console.error("Hierarchy load error:", err);
+//     } finally {
+//       setLoadManagersLoading(false);
+//     }
+//   };
+
+//   // when a manager is selected by SBU
+//   const handleSelectManager = async (mgrEmail) => {
+//     setSelectedManager(mgrEmail);
+//     setSelectedSubManager("");
+//     setSelectedEmployee("");
+//     setSubManagerList([]);
+//     setEmployeeList([]);
+
+//     if (!mgrEmail) return;
+
+//     try {
+//       const r = await fetch(`${API_BASE}/dashboard/team_members?email=${email}&manager_email=${mgrEmail}`);
+//       const d = await r.json();
+//       if (d.level === 2) {
+//         const subs = (d.team || []).map((sm) => ({ Name: sm.Name, EmailID: sm.EmailID }));
+//         setSubManagerList(subs);
+//       } else {
+//         const emps = (d.team || []).map((e) => ({ Name: e.Name, empID: parseEmpId(e) || e.EmailID || "" }));
+//         setEmployeeList(emps);
+//       }
+//     } catch (err) {
+//       console.error("Select manager error:", err);
+//     }
+//   };
+
+//   // when a sub-manager is selected by SBU
+//   const handleSelectSubManager = async (subMgrEmail) => {
+//     setSelectedSubManager(subMgrEmail);
+//     setSelectedEmployee("");
+//     setEmployeeList([]);
+
+//     if (!subMgrEmail) return;
+
+//     try {
+//       const r = await fetch(`${API_BASE}/dashboard/team_members?email=${email}&manager_email=${subMgrEmail}`);
+//       const d = await r.json();
+//       const emps = (d.team || []).map((e) => ({ Name: e.Name, empID: parseEmpId(e) || e.EmailID || "" }));
+//       setEmployeeList(emps);
+//     } catch (err) {
+//       console.error("Select sub-manager error:", err);
+//     }
+//   };
+
+//   // ---------------- submit assign task ----------------
+//   const submitAssignTask = async (e) => {
+//     e.preventDefault();
+//     const finalEmp = selectedEmployee;
+//     if (!finalEmp) return alert("Please select an employee");
+
+//     const fd = new FormData();
+//     fd.append("email", email);
+//     fd.append("assignedTo", finalEmp);
+//     fd.append("project", assignProject);
+//     fd.append("client", assignClient);
+//     fd.append("task", assignTaskText);
+//     fd.append("expectedHours", assignHours);
+//     fd.append("dueDate", assignDueDate);
+
+//     try {
+//       const res = await fetch(`${API_BASE}/timesheet/assign_task`, { method: "POST", body: fd });
+//       const d = await res.json();
+//       if (!res.ok) return alert(d.message || d.detail || "Assign failed");
+//       alert("✅ Task assigned");
+//       setShowAssignModal(false);
+//     } catch (err) {
+//       console.error("Assign error:", err);
+//       alert("❌ Assign failed");
+//     }
+//   };
+
+//   // ---------------- history pagination helpers ----------------
+//   const lastIndex = currentPage * itemsPerPage;
+//   const firstIndex = lastIndex - itemsPerPage;
+//   const currentItems = history.slice(firstIndex, lastIndex);
+//   const totalPages = Math.max(1, Math.ceil(history.length / itemsPerPage));
+
+//   const goToPage = (p) => setCurrentPage(p);
+//   const goToPrevPage = () => setCurrentPage((prev) => Math.max(prev - 1, 1));
+//   const goToNextPage = () => setCurrentPage((prev) => Math.min(prev + 1, totalPages));
+
+//   // ---------------- UI ----------------
+//   return (
+//     <div className="ts-diamond-container">
+//       {/* top buttons */}
+//       <div style={{ display: "flex", gap: 10, marginBottom: 12 }}>
+//         {(roleID === 1 || roleID === 2) && (
+//           <button
+//             className="ts-assign-btn"
+//             onClick={() => {
+//               loadHierarchyForAssign();
+//               setShowAssignModal(true);
+//             }}
+//           >
+//             <FaUserPlus /> Assign Task
+//           </button>
+//         )}
+
+//         <button
+//           className="ts-mytasks-btn"
+//           onClick={() => {
+//             loadAssignedTasks();
+//             setShowMyTasksModal(true);
+//           }}
+//         >
+//           <FaTasks /> My Tasks ({assignedTasks.length})
+//         </button>
+
+//         {!showForm && (
+//           <button className="ts-add-main-btn" onClick={() => setShowForm(true)}>
+//             <FaPlus /> Add Timesheet
+//           </button>
+//         )}
+//       </div>
+
+//       {/* ---------------- ASSIGN TASK MODAL ---------------- */}
+//       {showAssignModal && (
+//         <div className="ts-modal-overlay" onClick={() => setShowAssignModal(false)}>
+//           <div className="ts-modal" onClick={(e) => e.stopPropagation()}>
+//             <div className="ts-modal-header">
+//               <h3>Assign Task</h3>
+//               <button className="ts-modal-close" onClick={() => setShowAssignModal(false)}>
+//                 <FaTimes />
+//               </button>
+//             </div>
+
+//             <form className="ts-modal-body" onSubmit={submitAssignTask}>
+//               {roleID === 1 && (
+//                 <>
+//                   <label>Manager</label>
+//                   <select
+//                     value={selectedManager}
+//                     onChange={(e) => handleSelectManager(e.target.value)}
+//                   >
+//                     <option value="">-- Select Manager --</option>
+//                     {managerList.map((m, i) => (
+//                       <option key={i} value={m.EmailID}>
+//                         {m.Name} {m.Role ? `(${m.Role})` : ""}
+//                       </option>
+//                     ))}
+//                   </select>
+
+//                   {subManagerList.length > 0 && (
+//                     <>
+//                       <label>Sub Manager</label>
+//                       <select
+//                         value={selectedSubManager}
+//                         onChange={(e) => handleSelectSubManager(e.target.value)}
+//                       >
+//                         <option value="">-- Select Sub Manager --</option>
+//                         {subManagerList.map((s, i) => (
+//                           <option key={i} value={s.EmailID}>
+//                             {s.Name}
+//                           </option>
+//                         ))}
+//                       </select>
+//                     </>
+//                   )}
+//                 </>
+//               )}
+
+//               <label>Employee</label>
+//               <select
+//                 value={selectedEmployee}
+//                 onChange={(e) => setSelectedEmployee(e.target.value)}
+//                 required
+//               >
+//                 <option value="">-- Select Employee --</option>
+//                 {employeeList.map((emp, i) => (
+//                   <option key={i} value={emp.empID}>
+//                     {emp.Name} {emp.empID ? `(${emp.empID})` : ""}
+//                   </option>
+//                 ))}
+//               </select>
+
+//               <label>Project</label>
+//               <input
+//                 value={assignProject}
+//                 onChange={(e) => setAssignProject(e.target.value)}
+//                 required
+//               />
+
+//               <label>Client</label>
+//               <input value={assignClient} onChange={(e) => setAssignClient(e.target.value)} required />
+
+//               <label>Task Description</label>
+//               <textarea rows={3} value={assignTaskText} onChange={(e) => setAssignTaskText(e.target.value)} required />
+
+//               <label>Expected Hours</label>
+//               <input type="number" value={assignHours} onChange={(e) => setAssignHours(e.target.value)} required />
+
+//               <label>Due Date</label>
+//               <input type="date" value={assignDueDate} onChange={(e) => setAssignDueDate(e.target.value)} required />
+
+//               <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 10 }}>
+//                 <button type="submit" className="ts-submit-btn">Assign</button>
+//               </div>
+//             </form>
+//           </div>
+//         </div>
+//       )}
+
+//       {/* ---------------- MY TASKS MODAL ---------------- */}
+//       {showMyTasksModal && (
+//         <div className="ts-modal-overlay" onClick={() => setShowMyTasksModal(false)}>
+//           <div className="ts-modal" onClick={(e) => e.stopPropagation()}>
+//             <div className="ts-modal-header">
+//               <h3>My Tasks</h3>
+//               <button className="ts-modal-close" onClick={() => setShowMyTasksModal(false)}>
+//                 <FaTimes />
+//               </button>
+//             </div>
+
+//             <div className="ts-modal-body">
+//               {assignedTasks.length === 0 ? (
+//                 <p>No tasks assigned.</p>
+//               ) : (
+//                 <table>
+//                   <thead>
+//                     <tr>
+//                       <th>Project</th>
+//                       <th>Client</th>
+//                       <th>Task</th>
+//                       <th>Due</th>
+//                       <th>Action</th>
+//                     </tr>
+//                   </thead>
+//                   <tbody>
+//                     {assignedTasks.map((t, i) => (
+//                       <tr key={i}>
+//                         <td>{t.project}</td>
+//                         <td>{t.client}</td>
+//                         <td>{t.task}</td>
+//                         <td>{t.dueDate || "-"}</td>
+//                         <td>
+//                           <button className="ts-complete-btn" onClick={() => autoFillTask(t)}>
+//                             <FaCheckCircle /> Fill
+//                           </button>
+//                         </td>
+//                       </tr>
+//                     ))}
+//                   </tbody>
+//                 </table>
+//               )}
+//             </div>
+//           </div>
+//         </div>
+//       )}
+
+//       {/* ---------------- TIMESHEET FORM ---------------- */}
+//       {showForm && (
+//         <div className="ts-diamond-card">
+//           <div className="ts-card-header">
+//             <h3>New Timesheet Entry</h3>
+//             <button className="ts-close-btn" onClick={() => setShowForm(false)}>
+//               <FaTimes />
+//             </button>
+//           </div>
+
+//           <div className="ts-form-body">
+//             <label className="ts-form-label">
+//               <FaCalendarAlt /> Select Date
+//             </label>
+
+//             <input
+//               type="date"
+//               className="ts-date-input"
+//               max={today}
+//               value={date}
+//               onChange={(e) => blockSunday(e.target.value)}
+//             />
+
+//             <h4 className="ts-section-title">📋 Tasks</h4>
+
+//             {tasks.map((t, i) => (
+//               <div key={i} className="ts-task-row">
+//                 <input
+//                   className="ts-task-input"
+//                   placeholder="Project"
+//                   value={t.project}
+//                   onChange={(e) => updateTask(i, "project", e.target.value)}
+//                 />
+
+//                 <input
+//                   className="ts-task-input"
+//                   placeholder="Client"
+//                   value={t.client}
+//                   onChange={(e) => updateTask(i, "client", e.target.value)}
+//                 />
+
+//                 <input
+//                   className="ts-task-input"
+//                   placeholder="Task"
+//                   value={t.task}
+//                   onChange={(e) => updateTask(i, "task", e.target.value)}
+//                 />
+
+//                 <input
+//                   type="number"
+//                   className="ts-task-input hours"
+//                   placeholder="Hours"
+//                   value={t.hours}
+//                   onChange={(e) => updateTask(i, "hours", e.target.value)}
+//                 />
+
+//                 {tasks.length > 1 && (
+//                   <button className="ts-task-remove" onClick={() => removeTask(i)}>
+//                     <FaTimes />
+//                   </button>
+//                 )}
+//               </div>
+//             ))}
+
+//             <button className="ts-add-task-btn" onClick={addTask}>
+//               <FaPlus /> Add Task
+//             </button>
+
+//             <div className="ts-total-hours">
+//               <span>Total Hours:</span>
+//               <span className="ts-hours-value">{totalHours.toFixed(1)}</span>
+//             </div>
+
+//             <div className="ts-form-actions">
+//               <button className="ts-submit-btn" onClick={submitTimesheet}>
+//                 Submit Timesheet
+//               </button>
+//               <button className="ts-cancel-btn" onClick={() => setShowForm(false)}>
+//                 Cancel
+//               </button>
+//             </div>
+//           </div>
+//         </div>
+//       )}
+
+//       {/* ---------------- FILTER CARD ---------------- */}
+//       <div className="ts-diamond-card filter-card">
+//         <div className="ts-card-header">
+//           <h3>
+//             <FaFilter /> Filter Timesheets
+//           </h3>
+//         </div>
+
+//         <div className="ts-filter-grid">
+//           <div className="ts-filter-group">
+//             <label className="ts-filter-label">Project</label>
+//             <input
+//               className="ts-filter-input"
+//               value={filterProject}
+//               onChange={(e) => setFilterProject(e.target.value)}
+//               placeholder="Project"
+//             />
+//           </div>
+
+//           <div className="ts-filter-group">
+//             <label className="ts-filter-label">Period</label>
+//             <select
+//               className="ts-filter-select"
+//               value={filterPeriod}
+//               onChange={(e) => {
+//                 const p = e.target.value;
+//                 setFilterPeriod(p);
+//                 setFilterValue(getDefaultValue(p));
+//               }}
+//             >
+//               <option value="daily">Daily</option>
+//               <option value="weekly">Weekly</option>
+//               <option value="monthly">Monthly</option>
+//             </select>
+//           </div>
+
+//           <div className="ts-filter-group">
+//             <label className="ts-filter-label">Date</label>
+//             <input
+//               className="ts-filter-input"
+//               type={getCalendarType(filterPeriod)}
+//               value={filterValue}
+//               onChange={(e) => setFilterValue(e.target.value)}
+//             />
+//           </div>
+
+//           <div className="ts-filter-actions">
+//             <button
+//               className="ts-filter-apply"
+//               onClick={() => {
+//                 loadHistory(false);
+//                 setCurrentPage(1);
+//               }}
+//             >
+//               Apply
+//             </button>
+
+//             <button
+//               className="ts-filter-reset"
+//               onClick={() => {
+//                 setFilterProject("");
+//                 setFilterPeriod("daily");
+//                 setFilterValue(today);
+//                 loadHistory(true);
+//                 setCurrentPage(1);
+//               }}
+//             >
+//               <FaRedo /> Reset
+//             </button>
+//           </div>
+//         </div>
+//       </div>
+
+//       {/* ---------------- HISTORY TABLE ---------------- */}
+//       <div className="ts-diamond-card">
+//         <div className="ts-card-header">
+//           <h3>Timesheet History</h3>
+//           <div className="ts-history-stats">
+//             Showing {history.length} record{history.length !== 1 ? "s" : ""}
+//           </div>
+//         </div>
+
+//         <div className="ts-history-table-container">
+//           {tsLoading ? (
+//             <div className="ts-empty-state">Loading…</div>
+//           ) : currentItems.length === 0 ? (
+//             <div className="ts-empty-state">
+//               <div className="ts-empty-icon">📊</div>
+//               <h4>No timesheet data found</h4>
+//               <p>Submit your first timesheet or adjust your filters</p>
+//             </div>
+//           ) : (
+//             <table className="ts-history-table">
+//               <thead>
+//                 <tr>
+//                   <th>Date</th>
+//                   <th>Project</th>
+//                   <th>Client</th>
+//                   <th>Task</th>
+//                   <th>Hours</th>
+//                 </tr>
+//               </thead>
+
+//               <tbody>
+//                 {currentItems.map((h, idx) =>
+//                   (h.tasks || []).map((t, i) => (
+//                     <tr key={`${idx}-${i}`} className="ts-history-row">
+//                       <td className="ts-date-cell">{mongoToDDMM(h.SelectedDate)}</td>
+//                       <td>
+//                         <span className="ts-project-badge">{t.project}</span>
+//                       </td>
+//                       <td>{t.client}</td>
+//                       <td>{t.task}</td>
+//                       <td>
+//                         <span className="ts-hours-badge">{t.hours}h</span>
+//                       </td>
+//                     </tr>
+//                   ))
+//                 )}
+//               </tbody>
+//             </table>
+//           )}
+//         </div>
+
+//         {/* pagination */}
+//         {totalPages > 1 && (
+//           <div className="ts-pagination">
+//             <button className="ts-pagination-btn prev" onClick={goToPrevPage} disabled={currentPage === 1}>
+//               <FaChevronLeft /> Previous
+//             </button>
+
+//             <div className="ts-page-numbers">
+//               {Array.from({ length: totalPages }, (_, i) => (
+//                 <button
+//                   key={i}
+//                   className={`ts-page-btn ${currentPage === i + 1 ? "active" : ""}`}
+//                   onClick={() => goToPage(i + 1)}
+//                 >
+//                   {i + 1}
+//                 </button>
+//               ))}
+//             </div>
+
+//             <button className="ts-pagination-btn next" onClick={goToNextPage} disabled={currentPage === totalPages}>
+//               Next <FaChevronRight />
+//             </button>
+//           </div>
+//         )}
+//       </div>
+//     </div>
+//   );
+// }
+
+
+// // src/pages/Timesheet.jsx
+// import React, { useEffect, useState } from "react";
+// import "../styles/timesheet.css";
+// import {
+//   FaCalendarAlt,
+//   FaPlus,
+//   FaTimes,
+//   FaFilter,
+//   FaRedo,
+//   FaChevronLeft,
+//   FaChevronRight,
+//   FaTasks,
+//   FaUserPlus,
+//   FaCheckCircle,
+// } from "react-icons/fa";
+
+// const API_BASE = "https://cuisine-exemption-offerings-vii.trycloudflare.com/api";
+
+// export default function Timesheet() {
+//   // user info
+//   const empID = localStorage.getItem("empID") || "";
+//   const email = localStorage.getItem("email") || "";
+//   const roleID = Number(localStorage.getItem("role") || "3"); // 1=SBUHead,2=Manager,3=Employee
+
+//   // ---- helpers ----
+//   const formatYMD = (d) => {
+//     const D = new Date(d);
+//     return `${D.getFullYear()}-${String(D.getMonth() + 1).padStart(2, "0")}-${String(
+//       D.getDate()
+//     ).padStart(2, "0")}`;
+//   };
+
+//   const mongoToDDMM = (m) => {
+//     try {
+//       const D = new Date(m);
+//       return `${String(D.getDate()).padStart(2, "0")}/${String(D.getMonth() + 1).padStart(
+//         2,
+//         "0"
+//       )}/${D.getFullYear()}`;
+//     } catch {
+//       return m || "";
+//     }
+//   };
+
+//   const parseEmpId = (obj) =>
+//     obj?.EmpID || obj?.EmployeeID || obj?.empID || obj?.EmpId || obj?.Employee_Id || "";
+
+//   // ================= ASSIGN TASK HIERARCHY =================
+
+// // Level 1 → SBUs / Managers (based on login)
+// const [level1List, setLevel1List] = useState([]);
+// const [selectedLevel1, setSelectedLevel1] = useState("");
+
+// // Level 2 → Managers / Employees
+// const [level2List, setLevel2List] = useState([]);
+// const [selectedLevel2, setSelectedLevel2] = useState("");
+
+// // Final employees list
+// const [employeeList, setEmployeeList] = useState([]);
+// const [selectedEmployee, setSelectedEmployee] = useState(""); // empID
+
+// // Assign form fields
+// const [showAssignModal, setShowAssignModal] = useState(false);
+// const [assignProject, setAssignProject] = useState("");
+// const [assignClient, setAssignClient] = useState("");
+// const [assignTaskText, setAssignTaskText] = useState("");
+// const [assignHours, setAssignHours] = useState("");
+// const [assignDueDate, setAssignDueDate] = useState("");
+// const [attachments, setAttachments] = useState([]);
+// const [loadingHistory, setLoadingHistory] = useState(false);
+// const [loadingAssignHierarchy, setLoadingAssignHierarchy] = useState(false);
+// const [loadingMyTasks, setLoadingMyTasks] = useState(false);
+
+
+//   // ---- derived values / effects ----
+//   useEffect(() => {
+//     const sum = tasks.reduce((s, t) => s + (parseFloat(t.hours) || 0), 0);
+//     setTotalHours(Number(sum.toFixed(1)));
+//   }, [tasks]);
+
+//   useEffect(() => {
+//     loadHistory();
+//     loadAssignedTasks();
+//     // eslint-disable-next-line react-hooks/exhaustive-deps
+//   }, []);
+//   // 🔥 Manager login → auto load employees when Assign modal opens
+// useEffect(() => {
+//   if (showAssignModal && roleID === 2) {
+//     const managerId = localStorage.getItem("userID");
+//     if (managerId) {
+//       handleSelectManager(managerId);
+//     }
+//   }
+// }, [showAssignModal]);
+
+
+//   // ---- utilities: period/week helpers ----
+//   const getDefaultValue = (period) => {
+//     const now = new Date();
+//     if (period === "daily") return today;
+//     if (period === "weekly") {
+//       const year = now.getFullYear();
+//       const firstJan = new Date(year, 0, 1);
+//       const days = Math.floor((now - firstJan) / 86400000);
+//       const week = String(Math.ceil((days + firstJan.getDay() + 1) / 7)).padStart(2, "0");
+//       return `${year}-W${week}`;
+//     }
+//     if (period === "monthly") {
+//       const year = now.getFullYear();
+//       const month = String(now.getMonth() + 1).padStart(2, "0");
+//       return `${year}-${month}`;
+//     }
+//     return today;
+//   };
+
+//   const getCalendarType = (p) => (p === "daily" ? "date" : p === "weekly" ? "week" : "month");
+
+//   const getWeekRange = (iso) => {
+//     if (!iso) return null;
+//     try {
+//       const [yStr, wStr] = iso.split("-W");
+//       const year = Number(yStr);
+//       const week = Number(wStr);
+//       const jan4 = new Date(year, 0, 4);
+//       const day = jan4.getDay() || 7;
+//       const monday = new Date(jan4);
+//       monday.setDate(jan4.getDate() - (day - 1));
+//       const start = new Date(monday);
+//       start.setDate(start.getDate() + (week - 1) * 7);
+//       const end = new Date(start);
+//       end.setDate(start.getDate() + 6);
+//       const fmt = (d) =>
+//         `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(
+//           2,
+//           "0"
+//         )}`;
+//       return { from: fmt(start), to: fmt(end) };
+//     } catch {
+//       return null;
+//     }
+//   };
+
+//   // ---- tasks helpers ----
+//   const addTask = () => setTasks((p) => [...p, { project: "", client: "", task: "", hours: "" }]);
+//   const removeTask = (i) => setTasks((p) => (p.length === 1 ? p : p.filter((_, idx) => idx !== i)));
+//   const updateTask = (i, field, val) => setTasks((p) => p.map((r, idx) => (idx === i ? { ...r, [field]: val } : r)));
+
+//   // block Sunday selection
+//   const blockSunday = (val) => {
+//     const d = new Date(val);
+//     if (d.getDay && d.getDay() === 0) {
+//       alert("Sunday cannot be selected.");
+//       return;
+//     }
+//     setDate(val);
+//   };
+
+//   // ---- load history ----
+//   const loadHistory = async (clearFilters = false) => {
+//     setLoadingHistory(true);
+//     try {
+//       const params = new URLSearchParams();
+//       params.append("empID", empID);
+
+//       if (!clearFilters) {
+//         if (filterProject.trim()) params.append("project", filterProject.trim());
+//         if (filterPeriod === "daily") params.append("date", filterValue);
+//         if (filterPeriod === "weekly") {
+//           const r = getWeekRange(filterValue);
+//           if (r) {
+//             params.append("fromDate", r.from);
+//             params.append("toDate", r.to);
+//           }
+//         }
+//         if (filterPeriod === "monthly") params.append("month", filterValue);
+//       }
+
+//       const res = await fetch(`${API_BASE}/timesheet/history?${params.toString()}`);
+//       const d = await res.json();
+//       if (res.ok) setHistory(d.records || []);
+//       else setHistory([]);
+//       setCurrentPage(1);
+//     } catch (err) {
+//       console.error("loadHistory error:", err);
+//       setHistory([]);
+//     } finally {
+//       setLoadingHistory(false);
+//     }
+//   };
+
+//   // ---- submit timesheet ----
+//   const submitTimesheet = async () => {
+//     // simple validation
+//     for (const t of tasks) {
+//       if (!t.project.trim()) return alert("Enter project");
+//       if (!t.client.trim()) return alert("Enter client");
+//       if (!t.task.trim()) return alert("Enter task description");
+//       if (!t.hours || Number(t.hours) <= 0) return alert("Enter valid hours");
+//     }
+
+//     const fd = new FormData();
+//     fd.append("empID", empID);
+//     fd.append("date", date);
+//     fd.append("tasks", JSON.stringify(tasks));
+//     fd.append("totalHours", totalHours);
+//     attachments.forEach((file) => {
+//   fd.append("attachments", file);
+// });
+
+
+//     try {
+//       const res = await fetch(`${API_BASE}/timesheet/submit`, { method: "POST", body: fd });
+//       const d = await res.json();
+//       if (!res.ok) return alert(d.message || d.detail || "Submission failed");
+//       alert("Timesheet submitted ✔");
+//       setShowForm(false);
+//       setTasks([{ project: "", client: "", task: "", hours: "" }]);
+//       setAttachments([]);   // 👈 IMPORTANT
+//       loadHistory();
+//     } catch (err) {
+//       console.error("submitTimesheet error:", err);
+//       alert("Server error");
+//     }
+//   };
+
+//   // ---- assigned tasks (employee) ----
+//   const loadAssignedTasks = async () => {
+//     setLoadingMyTasks(true);
+//     try {
+//       const res = await fetch(`${API_BASE}/timesheet/my_tasks?empID=${empID}`);
+//       const d = await res.json();
+//       if (res.ok) setAssignedTasks(d.tasks || []);
+//       else setAssignedTasks([]);
+//     } catch (err) {
+//       console.error("loadAssignedTasks error:", err);
+//       setAssignedTasks([]);
+//     } finally {
+//       setLoadingMyTasks(false);
+//     }
+//   };
+
+//   const autoFillTask = (t) => {
+//     setShowMyTasksModal(false);
+//     setShowForm(true);
+//     setTasks([{ project: t.project || "", client: t.client || "", task: t.task || "", hours: "" }]);
+//   };
+
+//   const handleAttachmentChange = (e) => {
+//   const files = Array.from(e.target.files);
+//   setAttachments(files);
+// };
+
+
+//   // ---- Assign Task: hierarchy loader ----
+//  const loadHierarchyForAssign = async () => {
+//   setLoadingAssignHierarchy(true);
+
+//   // reset everything
+//   setManagerList([]);
+//   setEmployeeList([]);
+//   setSelectedManager("");
+//   setSelectedEmployee("");
+
+//   try {
+//     const res = await fetch(
+//       `${API_BASE}/dashboard/assignable_employees?email=${email}&level=1`
+//     );
+//     const d = await res.json();
+
+//     if (res.ok) {
+//       // ✅ backend returns "records"
+//       if (res.ok) {
+//   const records = d.records || [];
+
+//   // ⭐ Level 1 only SBUs
+//   setSbuList(records.filter(r => r.RoleID === 1));
+
+//   // reset lower levels
+//   setManagerList([]);
+//   setEmployeeList([]);
+//   setSelectedSBU("");
+//   setSelectedManager("");
+//   setSelectedEmployee("");
+// }
+
+//     }
+//   } catch (err) {
+//     console.error("loadHierarchyForAssign error:", err);
+//   } finally {
+//     setLoadingAssignHierarchy(false);
+//   }
+// };
+
+// const handleSelectSBU = async (sbuId) => {
+//   setSelectedSBU(sbuId);
+//   setSelectedManager("");
+//   setSelectedEmployee("");
+//   setManagerList([]);
+//   setEmployeeList([]);
+
+//   if (!sbuId) return;
+
+//   try {
+//     const res = await fetch(
+//       `${API_BASE}/dashboard/assignable_employees?email=${email}&level=2&selected_id=${sbuId}`
+//     );
+//     const d = await res.json();
+
+//     if (res.ok) {
+//       setManagerList(d.records || []);
+//     }
+//   } catch (err) {
+//     console.error("handleSelectSBU error:", err);
+//   }
+// };
+
+
+//   // SBU selects manager -> load sub-managers or employees
+//   const handleSelectManager = async (managerId) => {
+//   setSelectedManager(managerId);
+//   setSelectedEmployee("");
+//   setEmployeeList([]);
+
+//   if (!managerId) return;
+
+//   try {
+//     const res = await fetch(
+//       `${API_BASE}/dashboard/assignable_employees?email=${email}&level=3&selected_id=${managerId}`
+//     );
+//     const d = await res.json();
+
+//     console.log("EMPLOYEES RESPONSE:", d); // 👈 DEBUG
+
+//     if (res.ok) {
+//       setEmployeeList(d.records || []);
+//     } else {
+//       setEmployeeList([]);
+//     }
+//   } catch (err) {
+//     console.error("handleSelectManager error:", err);
+//     setEmployeeList([]);
+//   }
+// };
+
+ 
+
+//   // ---- submit assign task (IMPORTANT: assignedTo must be empID) ----
+//   const submitAssignTask = async (evt) => {
+//     evt.preventDefault();
+//     alert("Selected Employee = " + selectedEmployee);
+
+
+//     // selectedEmployee is expected to be empID (Wxxxx).
+//     if (!selectedEmployee) return alert("Please select employee");
+
+//     if (!assignProject.trim()) return alert("Enter project");
+//     if (!assignClient.trim()) return alert("Enter client");
+//     if (!assignTaskText.trim()) return alert("Enter task");
+//     if (!assignHours || Number(assignHours) <= 0) return alert("Enter valid hours");
+//     if (!assignDueDate) return alert("Enter due date");
+
+//     const fd = new FormData();
+//     fd.append("email", email); // sender
+//     fd.append("assignedTo", selectedEmployee); // EMPID (Wxxxx) — backend expects empID
+//     fd.append("project", assignProject);
+//     fd.append("client", assignClient);
+//     fd.append("task", assignTaskText);
+//     fd.append("expectedHours", assignHours);
+//     fd.append("dueDate", assignDueDate);
+
+//     try {
+//       const res = await fetch(`${API_BASE}/timesheet/assign_task`, { method: "POST", body: fd });
+//       const d = await res.json();
+//       if (!res.ok) {
+//         // try to show clear backend message
+//         const msg = d?.message || d?.detail || JSON.stringify(d) || "Assign failed";
+//         return alert(msg);
+//       }
+
+//       // backend success -> show task id if present
+//       if (d.status === "success" || d.message?.toLowerCase().includes("success")) {
+//         alert(d.taskID ? `Task assigned ✔\nID: ${d.taskID}` : "Task assigned ✔");
+//         setShowAssignModal(false);
+//         // clear assign form
+//         setAssignProject("");
+//         setAssignClient("");
+//         setAssignTaskText("");
+//         setAssignHours("");
+//         setAssignDueDate("");
+//       } else {
+//         alert(d.message || "Assign failed");
+//       }
+//     } catch (err) {
+//       console.error("submitAssignTask error:", err);
+//       alert("Assign failed");
+//     }
+//   };
+
+//   // ---- pagination helpers ----
+//   const lastIndex = currentPage * itemsPerPage;
+//   const firstIndex = lastIndex - itemsPerPage;
+//   const currentItems = history.slice(firstIndex, lastIndex);
+//   const totalPages = Math.max(1, Math.ceil(history.length / itemsPerPage));
+//   const goToPage = (p) => setCurrentPage(p);
+//   const goToPrevPage = () => setCurrentPage((p) => Math.max(1, p - 1));
+//   const goToNextPage = () => setCurrentPage((p) => Math.min(totalPages, p + 1));
+
+//   // ---- UI ----
+//   return (
+//     <div className="ts-diamond-container">
+//       {/* Top action buttons */}
+//       <div style={{ display: "flex", gap: 10, marginBottom: 12 }}>
+//         {(roleID === 1 || roleID === 2) && (
+//           <button
+//             className="ts-assign-btn"
+//          onClick={() => {
+//   setSelectedEmployee("");        // reset employee selection
+//   loadHierarchyForAssign();       // calls assignable_employees API
+//   setShowAssignModal(true);       // open modal
+//   document.body.classList.add("modal-open");
+// }}
+
+
+
+
+//             disabled={loadingAssignHierarchy}
+//           >
+//             <FaUserPlus /> Assign Task
+//           </button>
+//         )}
+
+//         <button
+//           className="ts-mytasks-btn"
+//           onClick={() => {
+//             loadAssignedTasks();
+//             setShowMyTasksModal(true);
+//           }}
+//         >
+//           <FaTasks /> My Tasks ({assignedTasks.length})
+//         </button>
+
+//         {!showForm && (
+//           <button className="ts-add-main-btn" onClick={() => setShowForm(true)}>
+//             <FaPlus /> Add Timesheet
+//           </button>
+//         )}
+//       </div>
+
+//       {/* ASSIGN TASK MODAL */}
+//       {showAssignModal && (
+//         <div className="ts-modal-overlay" onClick={() => setShowAssignModal(false)}>
+//           <div className="ts-modal" onClick={(e) => e.stopPropagation()}>
+//             <div className="ts-modal-header">
+//               <h3>Assign Task</h3>
+//               <button className="ts-modal-close" onClick={() => setShowAssignModal(false)}>
+//                 <FaTimes />
+//               </button>
+//             </div>
+
+//             <form className="ts-modal-body" onSubmit={submitAssignTask}>
+//               {/* SBU selects manager */}
+//               {roleID === 1 && (
+//                 <>
+// {/* SBU dropdown (ONLY for SBU login) */}
+// {roleID === 1 && (
+//   <>
+//     <label>SBU</label>
+//     <select value={selectedSBU} onChange={(e) => handleSelectSBU(e.target.value)}>
+//       <option value="">-- Select SBU --</option>
+//       {sbuList.map((sbu) => (
+//         <option key={sbu.ID} value={sbu.ID}>
+//           {sbu.Name}
+//         </option>
+//       ))}
+//     </select>
+//   </>
+// )}
+
+// {/* Manager dropdown */}
+// {managerList.length > 0 && (
+//   <>
+//     <label>Manager</label>
+//     <select value={selectedManager} onChange={(e) => handleSelectManager(e.target.value)}>
+//       <option value="">-- Select Manager --</option>
+//       {managerList.map((m) => (
+//         <option key={m.ID} value={m.ID}>
+//           {m.Name} ({m.empID})
+//         </option>
+//       ))}
+//     </select>
+//   </>
+// )}
+
+// {/* Employee dropdown */}
+// {employeeList.length > 0 && (
+//   <>
+//     <label>Employee</label>
+//     <select
+//       value={selectedEmployee}
+//       onChange={(e) => setSelectedEmployee(e.target.value)}
+//       required
+//     >
+//       <option value="">-- Select Employee --</option>
+//       {employeeList.map((emp) => (
+//         <option key={emp.ID} value={emp.empID}>
+//           {emp.Name} ({emp.empID})
+//         </option>
+//       ))}
+//     </select>
+//   </>
+// )}
+
+
+
+//                   {subManagerList.length > 0 && (
+//                     <>
+//                       <label>Sub Manager</label>
+//                       <select
+//                         value={selectedSubManager}
+//                         onChange={(e) => handleSelectSubManager(e.target.value)}
+//                       >
+//                         <option value="">-- Select Sub Manager --</option>
+//                         {subManagerList.map((s, i) => (
+//                           <option key={i} value={s.EmailID}>
+//                             {s.Name}
+//                           </option>
+//                         ))}
+//                       </select>
+//                     </>
+//                   )}
+//                 </>
+//               )}
+
+//               {/* Employee dropdown (value = empID) */}
+//               <label>Employee</label>
+//               <select
+//                 value={selectedEmployee}
+//                 onChange={(e) => setSelectedEmployee(e.target.value)}
+//                 required
+//               >
+//                 <option value="">-- Select Employee --</option>
+//                 {employeeList.map((emp, i) => (
+//                   <option
+//   key={i}
+//   value={emp.empID}
+// >
+//   {emp.Name} ({emp.empID})
+// </option>
+
+//                 ))}
+//               </select>
+
+//               <label>Project</label>
+//               <input value={assignProject} onChange={(e) => setAssignProject(e.target.value)} required />
+
+//               <label>Client</label>
+//               <input value={assignClient} onChange={(e) => setAssignClient(e.target.value)} required />
+
+//               <label>Task Description</label>
+//               <textarea rows={3} value={assignTaskText} onChange={(e) => setAssignTaskText(e.target.value)} required />
+
+//               <label>Expected Hours</label>
+//               <input type="number" value={assignHours} onChange={(e) => setAssignHours(e.target.value)} required />
+
+//               <label>Due Date</label>
+//               <input type="date" value={assignDueDate} onChange={(e) => setAssignDueDate(e.target.value)} required />
+
+//               <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 10 }}>
+//                 <button type="submit" className="ts-submit-btn">
+//                   Assign
+//                 </button>
+//               </div>
+//             </form>
+//           </div>
+//         </div>
+//       )}
+
+//       {/* MY TASKS MODAL */}
+//       {showMyTasksModal && (
+//         <div className="ts-modal-overlay" onClick={() => setShowMyTasksModal(false)}>
+//           <div className="ts-modal" onClick={(e) => e.stopPropagation()}>
+//             <div className="ts-modal-header">
+//               <h3>My Tasks</h3>
+//               <button className="ts-modal-close" onClick={() => setShowMyTasksModal(false)}>
+//                 <FaTimes />
+//               </button>
+//             </div>
+
+//             <div className="ts-modal-body">
+//               {loadingMyTasks ? (
+//                 <p>Loading…</p>
+//               ) : assignedTasks.length === 0 ? (
+//                 <p>No tasks assigned.</p>
+//               ) : (
+//                 <table>
+//                   <thead>
+//                     <tr>
+//                       <th>Project</th>
+//                       <th>Client</th>
+//                       <th>Task</th>
+//                       <th>Due</th>
+//                       <th>Action</th>
+//                     </tr>
+//                   </thead>
+//                   <tbody>
+//                     {assignedTasks.map((t, i) => (
+//                       <tr key={i}>
+//                         <td>{t.project}</td>
+//                         <td>{t.client}</td>
+//                         <td>{t.task}</td>
+//                         <td>{t.dueDate || "-"}</td>
+//                         <td>
+//                           <button className="ts-complete-btn" onClick={() => autoFillTask(t)}>
+//                             <FaCheckCircle /> Fill
+//                           </button>
+//                         </td>
+//                       </tr>
+//                     ))}
+//                   </tbody>
+//                 </table>
+//               )}
+//             </div>
+//           </div>
+//         </div>
+//       )}
+
+//       {/* TIMESHEET FORM */}
+//       {showForm && (
+//         <div className="ts-diamond-card">
+//           <div className="ts-card-header">
+//             <h3>New Timesheet Entry</h3>
+//             <button className="ts-close-btn" onClick={() => setShowForm(false)}>
+//               <FaTimes />
+//             </button>
+//           </div>
+
+//           <div className="ts-form-body">
+//             <label className="ts-form-label">
+//               <FaCalendarAlt /> Select Date
+//             </label>
+
+//             <input
+//               type="date"
+//               className="ts-date-input"
+//               max={today}
+//               value={date}
+//               onChange={(e) => blockSunday(e.target.value)}
+//             />
+
+//             <h4 className="ts-section-title">📋 Tasks</h4>
+
+//             {tasks.map((t, i) => (
+//               <div key={i} className="ts-task-row">
+//                 <input
+//                   className="ts-task-input"
+//                   placeholder="Project"
+//                   value={t.project}
+//                   onChange={(e) => updateTask(i, "project", e.target.value)}
+//                 />
+
+//                 <input
+//                   className="ts-task-input"
+//                   placeholder="Client"
+//                   value={t.client}
+//                   onChange={(e) => updateTask(i, "client", e.target.value)}
+//                 />
+
+//                 <input
+//                   className="ts-task-input"
+//                   placeholder="Task"
+//                   value={t.task}
+//                   onChange={(e) => updateTask(i, "task", e.target.value)}
+//                 />
+//                 <input
+//                   type="number"
+//                   className="ts-task-input hours"
+//                   placeholder="Hours"
+//                   value={t.hours}
+//                   onChange={(e) => updateTask(i, "hours", e.target.value)}
+//                 />
+
+//                 {tasks.length > 1 && (
+//                   <button className="ts-task-remove" onClick={() => removeTask(i)}>
+//                     <FaTimes />
+//                   </button>
+//                 )}
+//               </div>
+//             ))}
+//             {/* ATTACHMENTS — BELOW ALL TASK ROWS */}
+// <div className="ts-attachments-block">
+//   <h4 className="ts-section-title">📎 Attachments</h4>
+
+//   <input
+//     type="file"
+//     multiple
+//     className="ts-attachment-input"
+//     onChange={handleAttachmentChange}
+//   />
+
+//   {attachments.length > 0 && (
+//     <ul className="ts-attachment-list">
+//       {attachments.map((file, index) => (
+//         <li key={index}>{file.name}</li>
+//       ))}
+//     </ul>
+//   )}
+// </div>
+
+
+//             <button className="ts-add-task-btn" onClick={addTask}>
+//               <FaPlus /> Add Task
+//             </button>
+
+//             <div className="ts-total-hours">
+//               <span>Total Hours:</span>
+//               <span className="ts-hours-value">{totalHours.toFixed(1)}</span>
+//             </div>
+
+//             <div className="ts-form-actions">
+//               <button className="ts-submit-btn" onClick={submitTimesheet}>
+//                 Submit Timesheet
+//               </button>
+//               <button className="ts-cancel-btn" onClick={() => setShowForm(false)}>
+//                 Cancel
+//               </button>
+//             </div>
+//           </div>
+//         </div>
+//       )}
+
+//       {/* FILTER CARD */}
+//       <div className="ts-diamond-card filter-card">
+//         <div className="ts-card-header">
+//           <h3>
+//             <FaFilter /> Filter Timesheets
+//           </h3>
+//         </div>
+
+//         <div className="ts-filter-grid">
+//           <div className="ts-filter-group">
+//             <label className="ts-filter-label">Project</label>
+//             <input
+//               className="ts-filter-input"
+//               value={filterProject}
+//               onChange={(e) => setFilterProject(e.target.value)}
+//               placeholder="Project"
+//             />
+//           </div>
+
+//           <div className="ts-filter-group">
+//             <label className="ts-filter-label">Period</label>
+//             <select
+//               className="ts-filter-select"
+//               value={filterPeriod}
+//               onChange={(e) => {
+//                 const p = e.target.value;
+//                 setFilterPeriod(p);
+//                 setFilterValue(getDefaultValue(p));
+//               }}
+//             >
+//               <option value="daily">Daily</option>
+//               <option value="weekly">Weekly</option>
+//               <option value="monthly">Monthly</option>
+//             </select>
+//           </div>
+
+//           <div className="ts-filter-group">
+//             <label className="ts-filter-label">Date</label>
+//             <input
+//               className="ts-filter-input"
+//               type={getCalendarType(filterPeriod)}
+//               value={filterValue}
+//               onChange={(e) => setFilterValue(e.target.value)}
+//             />
+//           </div>
+
+//           <div className="ts-filter-actions">
+//             <button
+//               className="ts-filter-apply"
+//               onClick={() => {
+//                 loadHistory(false);
+//                 setCurrentPage(1);
+//               }}
+//             >
+//               ✔️ Apply
+//             </button>
+
+//             <button
+//               className="ts-filter-reset"
+//               onClick={() => {
+//                 setFilterProject("");
+//                 setFilterPeriod("daily");
+//                 setFilterValue(today);
+//                 loadHistory(true);
+//                 setCurrentPage(1);
+//               }}
+//             >
+//               <FaRedo /> Reset
+//             </button>
+//           </div>
+//         </div>
+//       </div>
+
+//       {/* HISTORY TABLE */}
+//       <div className="ts-diamond-card">
+//         <div className="ts-card-header">
+//           <h3>Timesheet History</h3>
+//           <div className="ts-history-stats">
+//             Showing {history.length} record{history.length !== 1 ? "s" : ""}
+//           </div>
+//         </div>
+
+//         <div className="ts-history-table-container">
+//           {loadingHistory ? (
+//             <div className="ts-empty-state">Loading…</div>
+//           ) : currentItems.length === 0 ? (
+//             <div className="ts-empty-state">
+//               <div className="ts-empty-icon">📊</div>
+//               <h4>No timesheet data found</h4>
+//               <p>Submit your first timesheet or adjust your filters</p>
+//             </div>
+//           ) : (
+//             <table className="ts-history-table">
+//               <thead>
+//                 <tr>
+//                   <th>Date</th>
+//                   <th>Project</th>
+//                   <th>Client</th>
+//                   <th>Task</th>
+//                   <th>Hours</th>
+//                 </tr>
+//               </thead>
+
+//               <tbody>
+//                 {currentItems.map((h, idx) =>
+//                   (h.tasks || []).map((t, i) => (
+//                     <tr key={`${idx}-${i}`} className="ts-history-row">
+//                       <td className="ts-date-cell">{mongoToDDMM(h.SelectedDate)}</td>
+//                       <td>
+//                         <span className="ts-project-badge">{t.project}</span>
+//                       </td>
+//                       <td>{t.client}</td>
+//                       <td>{t.task}</td>
+//                       <td>
+//                         <span className="ts-hours-badge">{t.hours}h</span>
+//                       </td>
+//                     </tr>
+//                   ))
+//                 )}
+//               </tbody>
+//             </table>
+//           )}
+//         </div>
+
+//         {/* PAGINATION */}
+//         {totalPages > 1 && (
+//           <div className="ts-pagination">
+//             <button className="ts-pagination-btn prev" onClick={goToPrevPage} disabled={currentPage === 1}>
+//               <FaChevronLeft /> Previous
+//             </button>
+
+//             <div className="ts-page-numbers">
+//               {Array.from({ length: totalPages }, (_, i) => (
+//                 <button
+//                   key={i}
+//                   className={`ts-page-btn ${currentPage === i + 1 ? "active" : ""}`}
+//                   onClick={() => goToPage(i + 1)}
+//                 >
+//                   {i + 1}
+//                 </button>
+//               ))}
+//             </div>
+
+//             <button className="ts-pagination-btn next" onClick={goToNextPage} disabled={currentPage === totalPages}>
+//               Next <FaChevronRight />
+//             </button>
+//           </div>
+//         )}
+//       </div>
+//     </div>
+//   );
+// }
+
+
+
+// // src/pages/Timesheet.jsx
+// src/pages/Timesheet.jsx
+import React, { useEffect, useState } from "react";
+import "../styles/timesheet.css";
+import {
+  FaCalendarAlt,
+  FaPlus,
+  FaTimes,
+  FaFilter,
+  FaRedo,
+  FaChevronLeft,
+  FaChevronRight,
+  FaTasks,
+  FaUserPlus,
+  FaCheckCircle,
+} from "react-icons/fa";
+
+const API_BASE = "https://bedrooms-spoke-utilities-campbell.trycloudflare.com/api";
+
+export default function Timesheet() {
+  // User info
+  const empID = localStorage.getItem("empID") || "";
+  const email = localStorage.getItem("email") || "";
+  const roleID = Number(localStorage.getItem("role") || "3"); // 1=SBU Head, 2=Manager, 3=Employee
+  const userID = localStorage.getItem("userID") || "";
+  const userName = localStorage.getItem("name") || "Manager"; // For displaying in employee dropdown
+
+  const today = new Date().toISOString().split("T")[0];
+
+  // Core states
+  const [date, setDate] = useState(today);
+  const [tasks, setTasks] = useState([{ project: "", client: "", task: "", hours: "" }]);
+  const [totalHours, setTotalHours] = useState(0);
+  const [history, setHistory] = useState([]);
+  const [showForm, setShowForm] = useState(false);
+  const [attachments, setAttachments] = useState([]);
+
+  // Filter states
+  const [filterProject, setFilterProject] = useState("");
+  const [filterPeriod, setFilterPeriod] = useState("daily");
+  const [filterValue, setFilterValue] = useState(today);
+
+  // Pagination
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 10;
+
+  // Download month
+const [downloadMonth, setDownloadMonth] = useState(
+  new Date().toISOString().slice(0, 7) // YYYY-MM
+);
+
+
+  // My Tasks
+  const [showMyTasksModal, setShowMyTasksModal] = useState(false);
+  const [assignedTasks, setAssignedTasks] = useState([]);
+  const [loadingMyTasks, setLoadingMyTasks] = useState(false);
+
+  // Assign Task Modal
+  const [showAssignModal, setShowAssignModal] = useState(false);
+  const [loadingAssignHierarchy, setLoadingAssignHierarchy] = useState(false);
+  // Download Monthly Modal
+const [showDownloadModal, setShowDownloadModal] = useState(false);
+
+
+  // Hierarchy states (only used for SBU)
+ // Assignable employees (single dropdown)
+const [assignableEmployees, setAssignableEmployees] = useState([]);
+const [selectedEmployee, setSelectedEmployee] = useState("");
+
+
+  // Assign form fields
+  const [assignProject, setAssignProject] = useState("");
+  const [assignClient, setAssignClient] = useState("");
+  const [assignTaskText, setAssignTaskText] = useState("");
+  const [assignHours, setAssignHours] = useState("");
+  const [assignDueDate, setAssignDueDate] = useState("");
+
+  const [loadingHistory, setLoadingHistory] = useState(false);
+
+// ==================== EFFECTS ====================
+
+// 1️⃣ Total hours calculate
+useEffect(() => {
+  const sum = tasks.reduce(
+    (acc, t) => acc + (parseFloat(t.hours) || 0),
+    0
+  );
+  setTotalHours(Number(sum.toFixed(1)));
+}, [tasks]);
+
+// 2️⃣ Page load aagumbodhu history + my tasks load
+useEffect(() => {
+  loadHistory();
+  loadAssignedTasks();
+}, []);
+
+// 3️⃣ Assign modal OPEN pannumbodhu employees load
+useEffect(() => {
+  if (showAssignModal && (roleID === 1 || roleID === 2)) {
+    loadAssignableEmployees();
+  }
+}, [showAssignModal]);
+
+// 4️⃣ Assign modal CLOSE pannumbodhu selection reset
+useEffect(() => {
+  if (!showAssignModal) {
+    setSelectedEmployee("");
+  }
+}, [showAssignModal]);
+
+
+
+  // ==================== HELPERS ====================
+  const mongoToDDMM = (m) => {
+    try {
+      const d = new Date(m);
+      return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`;
+    } catch {
+      return m || "";
+    }
+  };
+
+  const getDefaultValue = (period) => {
+    const now = new Date();
+    if (period === "daily") return today;
+    if (period === "weekly") {
+      const year = now.getFullYear();
+      const firstJan = new Date(year, 0, 1);
+      const days = Math.floor((now - firstJan) / 86400000);
+      const week = String(Math.ceil((days + firstJan.getDay() + 1) / 7)).padStart(2, "0");
+      return `${year}-W${week}`;
+    }
+    if (period === "monthly") return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+    return today;
+  };
+
+  const getCalendarType = (p) => (p === "daily" ? "date" : p === "weekly" ? "week" : "month");
+
+  const getWeekRange = (iso) => {
+    if (!iso) return null;
+    try {
+      const [y, w] = iso.split("-W");
+      const year = Number(y);
+      const week = Number(w);
+      const jan4 = new Date(year, 0, 4);
+      const day = jan4.getDay() || 7;
+      const monday = new Date(jan4);
+      monday.setDate(jan4.getDate() - (day - 1));
+      const start = new Date(monday);
+      start.setDate(start.getDate() + (week - 1) * 7);
+      const end = new Date(start);
+      end.setDate(end.getDate() + 6);
+      const fmt = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      return { from: fmt(start), to: fmt(end) };
+    } catch {
+      return null;
+    }
+  };
+
+  const addTask = () => setTasks(prev => [...prev, { project: "", client: "", task: "", hours: "" }]);
+  const removeTask = (i) => setTasks(prev => prev.length === 1 ? prev : prev.filter((_, idx) => idx !== i));
+  const updateTask = (i, field, val) => setTasks(prev => prev.map((t, idx) => idx === i ? { ...t, [field]: val } : t));
+
+  const blockSunday = (val) => {
+    const d = new Date(val);
+    if (d.getDay() === 0) {
+      alert("Sunday cannot be selected.");
+      return;
+    }
+    setDate(val);
+  };
+
+  const handleAttachmentChange = (e) => setAttachments(Array.from(e.target.files));
+
+  // ==================== HISTORY ====================
+  const loadHistory = async (clearFilters = false) => {
+    setLoadingHistory(true);
+    try {
+      const params = new URLSearchParams({ empID });
+      if (!clearFilters) {
+        if (filterProject.trim()) params.append("project", filterProject.trim());
+        if (filterPeriod === "daily") params.append("date", filterValue);
+        if (filterPeriod === "weekly") {
+          const r = getWeekRange(filterValue);
+          if (r) {
+            params.append("fromDate", r.from);
+            params.append("toDate", r.to);
+          }
+        }
+        if (filterPeriod === "monthly") params.append("month", filterValue);
+      }
+      const res = await fetch(`${API_BASE}/timesheet/history?${params}`);
+      const data = await res.json();
+      setHistory(res.ok ? data.records || [] : []);
+      setCurrentPage(1);
+    } catch (err) {
+      console.error("History load error:", err);
+      setHistory([]);
+    } finally {
+      setLoadingHistory(false);
+    }
+  };
+
+  // ==================== SUBMIT TIMESHEET ====================
+  const submitTimesheet = async () => {
+    for (const t of tasks) {
+      if (!t.project.trim()) return alert("Please enter project");
+      if (!t.client.trim()) return alert("Please enter client");
+      if (!t.task.trim()) return alert("Please enter task description");
+      if (!t.hours || Number(t.hours) <= 0) return alert("Please enter valid hours");
+    }
+
+    const fd = new FormData();
+    fd.append("empID", empID);
+    fd.append("date", date);
+    fd.append("tasks", JSON.stringify(tasks));
+    fd.append("totalHours", totalHours);
+    attachments.forEach(file => fd.append("attachments", file));
+
+    try {
+      const res = await fetch(`${API_BASE}/timesheet/submit`, { method: "POST", body: fd });
+      const d = await res.json();
+      if (!res.ok) return alert(d.message || d.detail || "Submission failed");
+      alert("Timesheet submitted successfully! ✔");
+      setShowForm(false);
+      setTasks([{ project: "", client: "", task: "", hours: "" }]);
+      setAttachments([]);
+      loadHistory();
+    } catch (err) {
+      console.error(err);
+      alert("Server error. Please try again.");
+    }
+  };
+
+  // ==================== MY TASKS ====================
+  const loadAssignedTasks = async () => {
+    setLoadingMyTasks(true);
+    try {
+      const res = await fetch(`${API_BASE}/timesheet/my_tasks?empID=${empID}`);
+      const d = await res.json();
+      setAssignedTasks(res.ok ? d.tasks || [] : []);
+    } catch (err) {
+      console.error(err);
+      setAssignedTasks([]);
+    } finally {
+      setLoadingMyTasks(false);
+    }
+  };
+
+  const autoFillTask = (t) => {
+    setShowMyTasksModal(false);
+    setShowForm(true);
+    setTasks([{ project: t.project || "", client: t.client || "", task: t.task || "", hours: "" }]);
+  };
+
+ // ==================== ASSIGN TASK (SIMPLE) ====================
+ // ==================== DOWNLOAD MONTHLY TIMESHEET ====================
+const downloadMonthlyTimesheet = async (month) => {
+  if (!month) {
+    alert("Please select month");
+    return;
+  }
+
+  try {
+    const url =
+      `${API_BASE}/timesheet/download_monthly` +
+      `?email=${encodeURIComponent(email)}` +
+      `&empID=${encodeURIComponent(empID)}` +
+      `&month=${encodeURIComponent(month)}`;
+
+    const res = await fetch(url);
+
+    if (!res.ok) {
+      const err = await res.json();
+      alert(err.detail || err.message || "Download failed");
+      return;
+    }
+
+    const blob = await res.blob();
+    const link = document.createElement("a");
+    link.href = window.URL.createObjectURL(blob);
+    link.download = `Timesheet_${empID}_${month}.xlsx`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+  } catch (err) {
+    console.error(err);
+    alert("Download error");
+  }
+};
+
+
+// Load employees who report to logged-in user
+const loadAssignableEmployees = async () => {
+  setLoadingAssignHierarchy(true);
+  try {
+    const res = await fetch(
+      `${API_BASE}/dashboard/assignable_employees?email=${email}`
+    );
+    const d = await res.json();
+
+    if (res.ok) {
+      setAssignableEmployees(d.records || []);
+    } else {
+      setAssignableEmployees([]);
+    }
+  } catch (err) {
+    console.error("Assignable employees load error:", err);
+    setAssignableEmployees([]);
+  } finally {
+    setLoadingAssignHierarchy(false);
+  }
+};
+
+// Submit assigned task
+const submitAssignTask = async (e) => {
+  e.preventDefault();
+
+  if (!selectedEmployee) return alert("Please select an employee");
+  if (!assignProject.trim()) return alert("Enter project");
+  if (!assignClient.trim()) return alert("Enter client");
+  if (!assignTaskText.trim()) return alert("Enter task description");
+  if (!assignHours || Number(assignHours) <= 0) return alert("Enter valid expected hours");
+  if (!assignDueDate) return alert("Enter due date");
+
+  const fd = new FormData();
+  fd.append("email", email);
+  fd.append("assignedTo", selectedEmployee);
+  fd.append("project", assignProject);
+  fd.append("client", assignClient);
+  fd.append("task", assignTaskText);
+  fd.append("expectedHours", assignHours);
+  fd.append("dueDate", assignDueDate);
+
+  try {
+    const res = await fetch(`${API_BASE}/timesheet/assign_task`, {
+      method: "POST",
+      body: fd,
+    });
+    const d = await res.json();
+
+    if (!res.ok) {
+      return alert(d.message || d.detail || "Assign failed");
+    }
+
+    alert("Task assigned successfully!");
+    setShowAssignModal(false);
+
+    // reset form
+    setAssignProject("");
+    setAssignClient("");
+    setAssignTaskText("");
+    setAssignHours("");
+    setAssignDueDate("");
+    setSelectedEmployee("");
+  } catch (err) {
+    console.error(err);
+    alert("Server error");
+  }
+};
+
+  // Pagination
+  const indexOfLast = currentPage * itemsPerPage;
+  const indexOfFirst = indexOfLast - itemsPerPage;
+  const currentItems = history.slice(indexOfFirst, indexOfLast);
+  const totalPages = Math.ceil(history.length / itemsPerPage);
+  const goToPrev = () => setCurrentPage(p => Math.max(1, p - 1));
+  const goToNext = () => setCurrentPage(p => Math.min(totalPages, p + 1));
+
+  // ==================== RENDER ====================
+  return (
+    <div className="ts-diamond-container">
+      {/* Top Action Buttons */}
+      <div style={{ display: "flex", gap: 12, marginBottom: 16, flexWrap: "wrap" }}>
+        {(roleID === 1 || roleID === 2) && (
+          <button
+            className="ts-assign-btn"
+            onClick={() => setShowAssignModal(true)}
+            disabled={loadingAssignHierarchy}
+          >
+            <FaUserPlus /> Assign Task
+          </button>
+        )}
+
+        <button
+          className="ts-mytasks-btn"
+          onClick={() => {
+            loadAssignedTasks();
+            setShowMyTasksModal(true);
+          }}
+        >
+          <FaTasks /> My Tasks ({assignedTasks.length})
+        </button>
+
+        {!showForm && (
+          <button className="ts-add-main-btn" onClick={() => setShowForm(true)}>
+            <FaPlus /> Add Timesheet
+          </button>
+        )}
+        <button
+  className="ts-mytasks-btn"
+  onClick={() => setShowDownloadModal(true)}
+>
+  📥 Download Monthly
+</button>
+
+      </div>
+
+{/* ASSIGN TASK MODAL */}
+{showAssignModal && (
+  <div className="ts-modal-overlay" onClick={() => setShowAssignModal(false)}>
+    <div className="ts-modal" onClick={(e) => e.stopPropagation()}>
+      <div className="ts-modal-header">
+        <h3>Assign Task</h3>
+        <button
+          className="ts-modal-close"
+          onClick={() => setShowAssignModal(false)}
+        >
+          <FaTimes />
+        </button>
+      </div>
+
+      <form className="ts-modal-body" onSubmit={submitAssignTask}>
+        {/* Loading */}
+        {loadingAssignHierarchy && <p>Loading team...</p>}
+
+        {/* ✅ SINGLE EMPLOYEE DROPDOWN */}
+        {!loadingAssignHierarchy && (
+          <>
+            <label>Assign to Employee</label>
+            <select
+              value={selectedEmployee}
+              onChange={(e) => setSelectedEmployee(e.target.value)}
+              required
+            >
+              <option value="">-- Select Employee --</option>
+
+              {assignableEmployees.map((emp) => (
+                <option key={emp.ID} value={emp.empID}>
+                  {emp.Name} ({emp.empID})
+                </option>
+              ))}
+            </select>
+
+            {assignableEmployees.length === 0 && (
+              <p style={{ color: "#ff9800", fontStyle: "italic" }}>
+                No team members found
+              </p>
+            )}
+          </>
+        )}
+
+        <label>Project</label>
+        <input
+          value={assignProject}
+          onChange={(e) => setAssignProject(e.target.value)}
+          required
+        />
+
+        <label>Client</label>
+        <input
+          value={assignClient}
+          onChange={(e) => setAssignClient(e.target.value)}
+          required
+        />
+
+        <label>Task Description</label>
+        <textarea
+          rows={4}
+          value={assignTaskText}
+          onChange={(e) => setAssignTaskText(e.target.value)}
+          required
+        />
+
+        <label>Expected Hours</label>
+        <input
+          type="number"
+          step="0.5"
+          min="0"
+          value={assignHours}
+          onChange={(e) => setAssignHours(e.target.value)}
+          required
+        />
+
+        <label>Due Date</label>
+        <input
+          type="date"
+          value={assignDueDate}
+          onChange={(e) => setAssignDueDate(e.target.value)}
+          required
+        />
+
+        <div style={{ marginTop: 20, textAlign: "right" }}>
+          <button
+            type="submit"
+            className="ts-submit-btn"
+            disabled={loadingAssignHierarchy}
+          >
+            Assign Task
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+)}
+{/* MY TASKS MODAL */}
+{showMyTasksModal && (
+  <div
+    className="ts-modal-overlay"
+    onClick={() => setShowMyTasksModal(false)}
+  >
+    <div className="ts-modal" onClick={(e) => e.stopPropagation()}>
+      <div className="ts-modal-header">
+        <h3>My Assigned Tasks</h3>
+        <button
+          className="ts-modal-close"
+          onClick={() => setShowMyTasksModal(false)}
+        >
+          <FaTimes />
+        </button>
+      </div>
+
+      <div className="ts-modal-body">
+        {loadingMyTasks ? (
+          <p>Loading...</p>
+        ) : assignedTasks.length === 0 ? (
+          <p>No tasks assigned yet.</p>
+        ) : (
+          <table style={{ width: "100%", borderCollapse: "collapse" }}>
+            <thead>
+              <tr>
+                <th>Project</th>
+                <th>Client</th>
+                <th>Task</th>
+                <th>Due</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {assignedTasks.map((t, i) => (
+                <tr key={i}>
+                  <td>{t.project}</td>
+                  <td>{t.client}</td>
+                  <td>{t.task}</td>
+                  <td>{t.dueDate || "-"}</td>
+                  <td>
+                    <button
+                      className="ts-complete-btn"
+                      onClick={() => autoFillTask(t)}
+                    >
+                      <FaCheckCircle /> Use
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+    </div>
+  </div>
+)}
+{/* DOWNLOAD MONTHLY MODAL */}
+{showDownloadModal && (
+  <div
+    className="ts-modal-overlay"
+    onClick={() => setShowDownloadModal(false)}
+  >
+    <div className="ts-modal" onClick={(e) => e.stopPropagation()}>
+      <div className="ts-modal-header">
+        <h3>Download Monthly Timesheet</h3>
+        <button
+          className="ts-modal-close"
+          onClick={() => setShowDownloadModal(false)}
+        >
+          <FaTimes />
+        </button>
+      </div>
+
+      <div className="ts-modal-body">
+        {/* EXISTING DOWNLOAD UI */}
+        <div className="ts-filter-grid">
+          <div className="ts-filter-group">
+            <label className="ts-filter-label">Month</label>
+            <input
+              type="month"
+              className="ts-filter-input"
+              value={downloadMonth}
+              onChange={(e) => setDownloadMonth(e.target.value)}
+            />
+          </div>
+
+          <div className="ts-filter-actions" style={{ marginTop: 20 }}>
+            <button
+              className="ts-filter-apply"
+              onClick={() => downloadMonthlyTimesheet(downloadMonth)}
+            >
+              Download Excel
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+)}
+
+
+      {/* TIMESHEET ENTRY FORM */}
+      {showForm && (
+        <div className="ts-diamond-card">
+          <div className="ts-card-header">
+            <h3>New Timesheet Entry</h3>
+            <button className="ts-close-btn" onClick={() => setShowForm(false)}>
+              <FaTimes />
+            </button>
+          </div>
+
+          <div className="ts-form-body">
+            <label className="ts-form-label">
+              <FaCalendarAlt /> Select Date
+            </label>
+            <input type="date" className="ts-date-input" max={today} value={date} onChange={(e) => blockSunday(e.target.value)} />
+
+            <h4 className="ts-section-title">Tasks</h4>
+            {tasks.map((t, i) => (
+              <div key={i} className="ts-task-row">
+                <input className="ts-task-input" placeholder="Project" value={t.project} onChange={(e) => updateTask(i, "project", e.target.value)} />
+                <input className="ts-task-input" placeholder="Client" value={t.client} onChange={(e) => updateTask(i, "client", e.target.value)} />
+                <input className="ts-task-input" placeholder="Task Description" value={t.task} onChange={(e) => updateTask(i, "task", e.target.value)} />
+                <input type="number" step="0.5" className="ts-task-input hours" placeholder="Hours" value={t.hours} onChange={(e) => updateTask(i, "hours", e.target.value)} />
+                {tasks.length > 1 && (
+                  <button className="ts-task-remove" onClick={() => removeTask(i)}>
+                    <FaTimes />
+                  </button>
+                )}
+              </div>
+            ))}
+
+            <div className="ts-attachments-block">
+              <h4 className="ts-section-title">Attachments</h4>
+              <input type="file" multiple className="ts-attachment-input" onChange={handleAttachmentChange} />
+              {attachments.length > 0 && (
+                <ul className="ts-attachment-list">
+                  {attachments.map((f, i) => (
+                    <li key={i}>{f.name}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            <button className="ts-add-task-btn" onClick={addTask}>
+              <FaPlus /> Add Another Task
+            </button>
+
+            <div className="ts-total-hours">
+              <span>Total Hours:</span>
+              <span className="ts-hours-value">{totalHours.toFixed(1)}</span>
+            </div>
+
+            <div className="ts-form-actions">
+              <button className="ts-submit-btn" onClick={submitTimesheet}>
+                Submit Timesheet
+              </button>
+              <button className="ts-cancel-btn" onClick={() => setShowForm(false)}>
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* FILTER CARD */}
+      <div className="ts-diamond-card filter-card">
+        <div className="ts-card-header">
+          <h3>
+            <FaFilter /> Filter Timesheets
+          </h3>
+        </div>
+
+        <div className="ts-filter-grid">
+          <div className="ts-filter-group">
+            <label className="ts-filter-label">Project</label>
+            <input
+              className="ts-filter-input"
+              value={filterProject}
+              onChange={(e) => setFilterProject(e.target.value)}
+              placeholder="e.g. Source Buddy"
+            />
+          </div>
+
+          <div className="ts-filter-group">
+            <label className="ts-filter-label">Period</label>
+            <select
+              className="ts-filter-select"
+              value={filterPeriod}
+              onChange={(e) => {
+                setFilterPeriod(e.target.value);
+                setFilterValue(getDefaultValue(e.target.value));
+              }}
+            >
+              <option value="daily">Daily</option>
+              <option value="weekly">Weekly</option>
+              <option value="monthly">Monthly</option>
+            </select>
+          </div>
+
+          <div className="ts-filter-group">
+            <label className="ts-filter-label">Value</label>
+            <input
+              className="ts-filter-input"
+              type={getCalendarType(filterPeriod)}
+              value={filterValue}
+              onChange={(e) => setFilterValue(e.target.value)}
+            />
+          </div>
+
+          <div className="ts-filter-actions">
+            <button className="ts-filter-apply" onClick={() => loadHistory(false)}>
+              Apply
+            </button>
+            <button
+              className="ts-filter-reset"
+              onClick={() => {
+                setFilterProject("");
+                setFilterPeriod("daily");
+                setFilterValue(today);
+                loadHistory(true);
+              }}
+            >
+              <FaRedo /> Reset
+            </button>
+          </div>
+        </div>
+      </div>
+          
+
+      {/* HISTORY TABLE */}
+      <div className="ts-diamond-card">
+        <div className="ts-card-header">
+          <h3>Timesheet History</h3>
+          <div className="ts-history-stats">Showing {history.length} record{history.length !== 1 ? "s" : ""}</div>
+        </div>
+
+        <div className="ts-history-table-container">
+          {loadingHistory ? (
+            <div className="ts-empty-state">Loading...</div>
+          ) : currentItems.length === 0 ? (
+            <div className="ts-empty-state">
+              <div className="ts-empty-icon">📊</div>
+              <h4>No timesheet data found</h4>
+              <p>Submit your first timesheet or adjust filters</p>
+            </div>
+          ) : (
+            <table className="ts-history-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Project</th>
+                  <th>Client</th>
+                  <th>Task</th>
+                  <th>Hours</th>
+                </tr>
+              </thead>
+              <tbody>
+                {currentItems.map((entry, idx) =>
+                  (entry.tasks || []).map((task, i) => (
+                    <tr key={`${idx}-${i}`} className="ts-history-row">
+                      <td className="ts-date-cell">
+                        <FaCalendarAlt /> {mongoToDDMM(entry.SelectedDate)}
+                      </td>
+                      <td>
+                        <span className="ts-project-badge">{task.project}</span>
+                      </td>
+                      <td>{task.client}</td>
+                      <td>{task.task}</td>
+                      <td>
+                        <span className="ts-hours-badge">{task.hours}h</span>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          )}
+        </div>
+
+        {totalPages > 1 && (
+          <div className="ts-pagination">
+            <button className="ts-pagination-btn prev" onClick={goToPrev} disabled={currentPage === 1}>
+              <FaChevronLeft /> Previous
+            </button>
+
+            <div className="ts-page-numbers">
+              {Array.from({ length: totalPages }, (_, i) => (
+                <button
+                  key={i}
+                  className={`ts-page-btn ${currentPage === i + 1 ? "active" : ""}`}
+                  onClick={() => setCurrentPage(i + 1)}
+                >
+                  {i + 1}
+                </button>
+              ))}
+            </div>
+
+            <button className="ts-pagination-btn next" onClick={goToNext} disabled={currentPage === totalPages}>
+              Next <FaChevronRight />
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,155 @@
+/* =========================================
+   ULTRA SMALL TEXT + CLEAN SIDEBAR
+   ========================================= */
+
+.dr-sidebar {
+  width: 58px;
+  background: #ffffff;
+  border-right: 1px solid #e5e7eb;
+  display: flex;
+  flex-direction: column;
+  padding: 14px 6px;
+  transition: 0.25s ease;
+  overflow: hidden;
+}
+
+.dr-sidebar.open {
+  width: 170px;
+  padding: 14px 12px;
+}
+
+/* USER SECTION */
+.dr-user {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+  position: relative;
+}
+
+.dr-user-circle {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #ff6a00, #ff3200);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 700;
+  color: white;
+}
+
+/* USER INFO — TEXT SMALLER */
+.dr-user-info h4 {
+  font-size: 12px;    /* MUCH SMALLER */
+  font-weight: 600;
+  margin: 0;
+}
+
+.dr-user-info span {
+  font-size: 10px;    /* tiny online label */
+  color: #10b981;
+}
+
+/* TOGGLE BUTTON */
+.dr-toggle-btn {
+  position: absolute;
+  right: -11px;
+  top: 6px;
+  padding: 4px 5px;
+  border-radius: 50%;
+  background: white;
+  border: 1px solid #dcdcdc;
+  font-size: 10px;
+  cursor: pointer;
+}
+
+/* MENU TITLE — TINY */
+.dr-section-title {
+  font-size: 8px;     /* very small */
+  letter-spacing: 1px;
+  color: #a1a1a1;
+  margin: 4px 0 6px;
+}
+
+/* MENU ITEMS */
+.dr-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 8px;
+  border-radius: 6px;
+  margin-bottom: 6px;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.dr-item:hover {
+  background: #f2f4f8;
+}
+
+.dr-item.active {
+  background: #e2edff;
+  border-left: 3px solid #3b82f6;
+}
+
+/* **ICONS SMALLER** */
+.dr-icon {
+  font-size: 14px;        /* reduced icon size */
+  width: 18px;
+  text-align: center;
+}
+
+/* **TEXT MOST IMPORTANT — VERY SMALL** */
+.dr-item p {
+  font-size: 12px;        /* perfect small size */
+  font-weight: 500;
+  color: #1e293b;
+  margin: 0;
+}
+
+/* LOGOUT BUTTON */
+.dr-footer {
+  margin-top: auto;
+}
+
+.dr-logout {
+  width: 100%;
+  padding: 8px;
+  border-radius: 8px;
+  background: #ef4444;
+  border: none;
+  color: white;
+  font-size: 5px;        /* small logout text */
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.dr-logout:hover {
+  background: #dc2626;
+}
+
+/* ============================================================================
+   SIDEBAR RESPONSIVE
+============================================================================ */
+@media (max-width: 1024px) {
+  .dr-sidebar {
+    position: fixed;
+    left: -200px;
+    top: 0;
+    height: 100vh;
+    z-index: 10000;
+    transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .dr-sidebar.open {
+    left: 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .dr-sidebar.open {
+    width: 200px;
+  }
+  .dr-item p { font-size: 13px; }
+}
